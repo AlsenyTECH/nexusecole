@@ -4,10 +4,11 @@ Ajouter un pays = ajouter une ligne ici (et vérifier ses règles scolaires : ba
 """
 from collections import namedtuple
 
-Pays = namedtuple("Pays", "nom indicatif chiffres devise symbole fuseau")
+# decoupage : découpage officiel de l'année (les bulletins nationaux du Sénégal sont semestriels, PLANETE 3).
+Pays = namedtuple("Pays", "nom indicatif chiffres devise symbole fuseau decoupage", defaults=("trimestre",))
 
 PAYS = {
-    "SN": Pays("Sénégal", "221", 9, "XOF", "FCFA", "Africa/Dakar"),
+    "SN": Pays("Sénégal", "221", 9, "XOF", "FCFA", "Africa/Dakar", "semestre"),
     "ML": Pays("Mali", "223", 8, "XOF", "FCFA", "Africa/Bamako"),
     "GN": Pays("Guinée", "224", 9, "GNF", "GNF", "Africa/Conakry"),
     "GM": Pays("Gambie", "220", 7, "GMD", "GMD", "Africa/Banjul"),

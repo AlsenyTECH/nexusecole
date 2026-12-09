@@ -11,7 +11,7 @@ import { useAnneeActive, useClasses, useRafraichir } from "@/lib/requetes";
 import { ouvrirDocument } from "@/lib/utils";
 
 export type CarteImprimable = {
-  eleve: { id: number; prenom: string; nom: string; matricule: string; sexe: string; date_naissance: string | null; classe: string; a_photo: boolean };
+  eleve: { id: number; prenom: string; nom: string; matricule: string; ien?: string; sexe: string; date_naissance: string | null; classe: string; a_photo: boolean };
   carte: { numero: string; version: number; active: boolean; qr: string };
 };
 

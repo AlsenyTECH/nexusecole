@@ -57,7 +57,7 @@ def photo_data_url(eleve):
 
 def resume_eleve(eleve, inscription=None):
     inscription = inscription or services.inscription_courante(eleve)
-    return {"id": eleve.pk, "prenom": eleve.prenom, "nom": eleve.nom, "matricule": eleve.matricule,
+    return {"id": eleve.pk, "prenom": eleve.prenom, "nom": eleve.nom, "matricule": eleve.matricule, "ien": eleve.ien,
             "classe": inscription.classe.nom if inscription else None, "photo": photo_data_url(eleve)}
 
 
@@ -129,7 +129,7 @@ class CartesView(BaseCarte, APIView):
         for i in inscriptions:
             carte = services.carte_de(i.eleve)
             resultat.append({"eleve": {"id": i.eleve.pk, "prenom": i.eleve.prenom, "nom": i.eleve.nom, "matricule": i.eleve.matricule,
-                                       "sexe": i.eleve.sexe, "date_naissance": i.eleve.date_naissance, "classe": i.classe.nom,
+                                       "ien": i.eleve.ien, "sexe": i.eleve.sexe, "date_naissance": i.eleve.date_naissance, "classe": i.classe.nom,
                                        "a_photo": i.eleve.pk in photos},
                              "carte": donnees_carte(carte)})
         return Response({"annee": annee.libelle if annee else None, "cartes": resultat})

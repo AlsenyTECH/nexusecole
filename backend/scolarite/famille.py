@@ -56,7 +56,7 @@ class EnfantsView(BaseFamille):
         donnees = []
         for e in eleves_suivis(request.user):
             insc = inscription_courante(e)
-            donnees.append({"id": e.pk, "prenom": e.prenom, "nom": e.nom, "matricule": e.matricule, "sexe": e.sexe,
+            donnees.append({"id": e.pk, "prenom": e.prenom, "nom": e.nom, "matricule": e.matricule, "ien": e.ien, "sexe": e.sexe,
                             "date_naissance": e.date_naissance, "classe": insc.classe.nom if insc else None,
                             "annee": str(insc.annee) if insc else None, "lien": liens[e.pk].get_lien_display()})
         return Response({"modules": request.tenant.modules_actifs(), "enfants": donnees})

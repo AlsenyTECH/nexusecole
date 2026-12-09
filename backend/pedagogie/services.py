@@ -233,7 +233,7 @@ def resultats_classe(classe, periode):
         generales[insc.pk] = total / coefs if coefs else None
         a = absences.get(insc.pk, {})
         par_eleve[insc.pk] = {"inscription": insc.pk, "eleve": str(insc.eleve), "matricule": insc.eleve.matricule,
-                              "prenom": insc.eleve.prenom, "nom": insc.eleve.nom, "matieres": lignes,
+                              "ien": insc.eleve.ien, "prenom": insc.eleve.prenom, "nom": insc.eleve.nom, "matieres": lignes,
                               "absences": a.get("absences", 0), "absences_justifiees": a.get("justifiees", 0),
                               "retards": a.get("retards", 0)}
 
@@ -308,7 +308,7 @@ def tenir_conseil(classe, periode, par, ecole_nom):
         contenu = {
             "ecole": ecole_nom, "annee": resultats["annee"], "periode": resultats["periode"], "classe": resultats["classe"],
             "effectif": resultats["effectif"], "bareme": resultats["bareme"], "statistiques": resultats["statistiques"],
-            **{k: r[k] for k in ("eleve", "matricule", "matieres", "moyenne", "rang", "mention",
+            **{k: r[k] for k in ("eleve", "matricule", "ien", "matieres", "moyenne", "rang", "mention",
                                  "absences", "absences_justifiees", "retards")},
         }
         octets = canonique(contenu)

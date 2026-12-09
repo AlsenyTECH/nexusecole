@@ -104,7 +104,7 @@ class EleveSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Eleve
-        fields = ["id", "matricule", "prenom", "nom", "sexe", "date_naissance", "lieu_naissance", "nationalite", "adresse",
+        fields = ["id", "matricule", "ien", "prenom", "nom", "sexe", "date_naissance", "lieu_naissance", "nationalite", "adresse",
                   "ancien_etablissement", "date_entree", "informations_medicales", "classe", "classe_nom",
                   "telephone_parent", "telephone_contact", "actif", "responsables"]
         read_only_fields = ["classe"]  # la classe courante se fixe par l'inscription
@@ -113,6 +113,14 @@ class EleveSerializer(serializers.ModelSerializer):
         valeur = valeur.strip()
         if valeur and Eleve.objects.filter(matricule=valeur).exclude(pk=getattr(self.instance, "pk", None)).exists():
             raise serializers.ValidationError("Ce matricule est déjà attribué.")
+        return valeur
+
+    def validate_ien(self, valeur):
+        valeur = valeur.strip().replace(" ", "").upper()
+        if valeur and not valeur.isalnum():
+            raise serializers.ValidationError("L'IEN ne contient que des chiffres et des lettres.")
+        if valeur and Eleve.objects.filter(ien=valeur).exclude(pk=getattr(self.instance, "pk", None)).exists():
+            raise serializers.ValidationError("Cet IEN est déjà attribué à un autre élève.")
         return valeur
 
     def validate(self, attrs):
@@ -214,7 +222,9 @@ class EleveViewSet(BaseEcoleViewSet):
         if classe := self.request.query_params.get("classe"):
             qs = qs.filter(classe_id=classe)
         if q := self.request.query_params.get("q"):
-            qs = qs.filter(Q(nom__icontains=q) | Q(prenom__icontains=q) | Q(matricule__icontains=q))
+            qs = qs.filter(Q(nom__icontains=q) | Q(prenom__icontains=q) | Q(matricule__icontains=q) | Q(ien__icontains=q))
+        if self.request.query_params.get("sans_ien"):
+            qs = qs.filter(ien="")
         return qs
 
     @action(detail=True, methods=["get", "post"], url_path="responsables",

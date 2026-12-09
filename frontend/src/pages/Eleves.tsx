@@ -20,11 +20,12 @@ export function Eleves() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
   const [classe, setClasse] = useState("");
+  const [sansIen, setSansIen] = useState(false);
   const { annee } = useAnneeActive();
   const { data: classes = [] } = useClasses(annee?.id);
   const { data, isLoading } = useQuery({
-    queryKey: ["eleves", q, classe],
-    queryFn: () => api<Page<Eleve>>(`/api/eleves?${new URLSearchParams({ ...(q ? { q } : {}), ...(classe ? { classe } : {}) })}`),
+    queryKey: ["eleves", q, classe, sansIen],
+    queryFn: () => api<Page<Eleve>>(`/api/eleves?${new URLSearchParams({ ...(q ? { q } : {}), ...(classe ? { classe } : {}), ...(sansIen ? { sans_ien: "1" } : {}) })}`),
   });
   const nouveau = params.get("nouveau") === "1";
 
@@ -36,12 +37,16 @@ export function Eleves() {
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, prénom ou matricule" className="pl-9" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, prénom, matricule ou IEN" className="pl-9" />
         </div>
         <Choix value={classe} onChange={(e) => setClasse(e.target.value)} className="sm:w-56">
           <option value="">Toutes les classes</option>
           {classes.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
         </Choix>
+        <label className="flex items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
+          <input type="checkbox" checked={sansIen} onChange={(e) => setSansIen(e.target.checked)} className="size-4 accent-primary" />
+          Sans IEN
+        </label>
       </div>
 
       {isLoading ? <Squelette /> : data?.results.length ? (
@@ -51,7 +56,7 @@ export function Eleves() {
               <Avatar prenom={e.prenom} nom={e.nom} />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{e.prenom} {e.nom}</div>
-                <div className="text-xs text-muted-foreground">{e.matricule}{e.telephone_contact ? ` · ${e.telephone_contact}` : ""}</div>
+                <div className="text-xs text-muted-foreground">{e.matricule}{e.ien ? ` · IEN ${e.ien}` : ""}{e.telephone_contact ? ` · ${e.telephone_contact}` : ""}</div>
               </div>
               {e.classe_nom ? <Pastille ton="bleu">{e.classe_nom}</Pastille> : <Pastille ton="gris">Non inscrit</Pastille>}
               <ChevronRight className="size-4 text-muted-foreground" />
@@ -59,8 +64,8 @@ export function Eleves() {
           ))}
         </Liste>
       ) : (
-        <EmptyState icon={GraduationCap} title={q || classe ? "Aucun élève trouvé" : "Aucun élève pour l'instant"}
-          description={q || classe ? "Essayez une autre recherche." : "Ajoutez le premier élève et inscrivez-le dans sa classe."} />
+        <EmptyState icon={GraduationCap} title={q || classe || sansIen ? "Aucun élève trouvé" : "Aucun élève pour l'instant"}
+          description={q || classe || sansIen ? "Essayez une autre recherche." : "Ajoutez le premier élève et inscrivez-le dans sa classe."} />
       )}
 
       <NouvelEleve ouvert={nouveau} fermer={() => setParams({})} />
@@ -77,7 +82,7 @@ function NouvelEleve({ ouvert, fermer }: { ouvert: boolean; fermer: () => void }
   const { data: config } = useQuery({ queryKey: ["config"], queryFn: () => api<Config>("/api/ecole/config") });
   const espaceParents = !!config?.modules.includes("parents");
   const vide = {
-    matricule: "", prenom: "", nom: "", sexe: "F", date_naissance: "", lieu_naissance: "", nationalite: "Sénégalaise", adresse: "",
+    matricule: "", ien: "", prenom: "", nom: "", sexe: "F", date_naissance: "", lieu_naissance: "", nationalite: "Sénégalaise", adresse: "",
     ancien_etablissement: "", date_entree: "", informations_medicales: "", classe: "", reduction_pct: "0", motif_reduction: "",
   };
   const [f, setF] = useState(vide);
@@ -98,7 +103,7 @@ function NouvelEleve({ ouvert, fermer }: { ouvert: boolean; fermer: () => void }
     setEnvoi(true);
     try {
       const eleve = await post<Eleve>("/api/eleves", {
-        matricule: f.matricule.trim(), prenom: f.prenom.trim(), nom: f.nom.trim(), sexe: f.sexe,
+        matricule: f.matricule.trim(), ien: f.ien.trim(), prenom: f.prenom.trim(), nom: f.nom.trim(), sexe: f.sexe,
         date_naissance: f.date_naissance || null, lieu_naissance: f.lieu_naissance.trim(), nationalite: f.nationalite.trim(),
         adresse: f.adresse.trim(), ancien_etablissement: f.ancien_etablissement.trim(), date_entree: f.date_entree || null,
         informations_medicales: f.informations_medicales.trim(),
@@ -135,6 +140,7 @@ function NouvelEleve({ ouvert, fermer }: { ouvert: boolean; fermer: () => void }
             <Choix {...champ("sexe")}><option value="F">Fille</option><option value="M">Garçon</option></Choix>
           </Champ>
           <Champ label="Matricule" aide="Laisser vide : il est attribué automatiquement."><Input {...champ("matricule")} placeholder="ex. 2026-0001" /></Champ>
+          <Champ label="IEN" aide="Identifiant de l'Élève National (PLANETE). Peut être ajouté plus tard."><Input {...champ("ien")} /></Champ>
           <Champ label="Date de naissance"><Input type="date" {...champ("date_naissance")} /></Champ>
           <Champ label="Lieu de naissance"><Input {...champ("lieu_naissance")} placeholder="Dakar, Thiès…" /></Champ>
           <Champ label="Nationalité"><Input {...champ("nationalite")} /></Champ>

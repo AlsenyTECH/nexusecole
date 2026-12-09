@@ -44,6 +44,7 @@ export function EleveDetail() {
           <h1 className="text-2xl font-semibold md:text-[28px]">{eleve.prenom} {eleve.nom}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span>{eleve.matricule}</span>
+            {eleve.ien ? <span>· IEN {eleve.ien}</span> : config?.pays === "SN" ? <Pastille ton="or">IEN à renseigner</Pastille> : null}
             {eleve.date_naissance ? <span>· né{eleve.sexe === "F" ? "e" : ""} le {date(eleve.date_naissance)}</span> : null}
             {eleve.lieu_naissance ? <span>à {eleve.lieu_naissance}</span> : null}
             {eleve.telephone_contact ? <span>· contact : {eleve.telephone_contact}</span> : null}
@@ -244,11 +245,11 @@ function FicheEleve({ eleve }: { eleve: Eleve }) {
 
 function ModifierEleve({ eleve, fermer }: { eleve: Eleve | null; fermer: () => void }) {
   const rafraichir = useRafraichir();
-  const vide = { prenom: "", nom: "", sexe: "F", matricule: "", date_naissance: "", lieu_naissance: "", nationalite: "", adresse: "",
+  const vide = { prenom: "", nom: "", sexe: "F", matricule: "", ien: "", date_naissance: "", lieu_naissance: "", nationalite: "", adresse: "",
     ancien_etablissement: "", date_entree: "", informations_medicales: "" };
   const [f, setF] = useState(vide);
   useEffect(() => {
-    if (eleve) setF({ prenom: eleve.prenom, nom: eleve.nom, sexe: eleve.sexe, matricule: eleve.matricule, date_naissance: eleve.date_naissance ?? "",
+    if (eleve) setF({ prenom: eleve.prenom, nom: eleve.nom, sexe: eleve.sexe, matricule: eleve.matricule, ien: eleve.ien, date_naissance: eleve.date_naissance ?? "",
       lieu_naissance: eleve.lieu_naissance, nationalite: eleve.nationalite, adresse: eleve.adresse, ancien_etablissement: eleve.ancien_etablissement,
       date_entree: eleve.date_entree ?? "", informations_medicales: eleve.informations_medicales });
   }, [eleve]);
@@ -273,6 +274,7 @@ function ModifierEleve({ eleve, fermer }: { eleve: Eleve | null; fermer: () => v
           <Champ label="Nom"><Input required {...champ("nom")} /></Champ>
           <Champ label="Sexe"><Choix {...champ("sexe")}><option value="F">Fille</option><option value="M">Garçon</option></Choix></Champ>
           <Champ label="Matricule"><Input required {...champ("matricule")} /></Champ>
+          <Champ label="IEN" aide="Identifiant de l'Élève National, attribué par le ministère (PLANETE)."><Input {...champ("ien")} /></Champ>
           <Champ label="Date de naissance"><Input type="date" {...champ("date_naissance")} /></Champ>
           <Champ label="Lieu de naissance"><Input {...champ("lieu_naissance")} /></Champ>
           <Champ label="Nationalité"><Input {...champ("nationalite")} /></Champ>

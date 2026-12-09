@@ -29,7 +29,18 @@ class Parametres(models.Model):
 
     @classmethod
     def actuels(cls):
-        return cls.objects.first() or cls.objects.create()
+        return cls.objects.first() or cls.objects.create(decoupage=cls.decoupage_du_pays())
+
+    @staticmethod
+    def decoupage_du_pays():
+        """Découpage officiel du pays de l'école (semestres au Sénégal), trimestres à défaut."""
+        from django.db import connection
+
+        from clients.models import Ecole
+        tenant = getattr(connection, "tenant", None)
+        if not hasattr(tenant, "infos_pays"):  # schema_context (commandes, démo) : faux tenant sans pays
+            tenant = Ecole.objects.filter(schema_name=connection.schema_name).first()
+        return tenant.infos_pays.decoupage if tenant else Parametres.Decoupage.TRIMESTRE
 
 
 class Periode(models.Model):

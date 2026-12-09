@@ -50,9 +50,10 @@ export function Bulletin({ famille = false }: { famille?: boolean }) {
           </div>
         </header>
 
-        <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+        <div className={`mt-5 grid grid-cols-2 gap-x-6 gap-y-1 text-sm ${c.ien ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
           <div><div className="text-[#5d6b66]">Élève</div><div className="font-semibold">{c.eleve.replace(/\s*\(.*\)$/, "")}</div></div>
           <div><div className="text-[#5d6b66]">Matricule</div><div className="font-semibold">{c.matricule}</div></div>
+          {c.ien ? <div><div className="text-[#5d6b66]">IEN</div><div className="font-semibold">{c.ien}</div></div> : null}
           <div><div className="text-[#5d6b66]">Classe</div><div className="font-semibold">{c.classe}</div></div>
           <div><div className="text-[#5d6b66]">Effectif</div><div className="font-semibold">{c.effectif} élèves</div></div>
         </div>

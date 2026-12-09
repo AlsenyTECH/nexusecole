@@ -15,7 +15,7 @@ import { date } from "@/lib/format";
 import { useAnneeActive, useClasses, usePeriodes, useRafraichir } from "@/lib/requetes";
 import type { Cours as TCours, Matiere, Personnel } from "@/lib/types";
 
-type Parametres = { decoupage: string; poids_devoirs: number; poids_composition: number; validation_notes_surveillant: boolean };
+type Parametres = { decoupage: string; decoupage_officiel?: string; poids_devoirs: number; poids_composition: number; validation_notes_surveillant: boolean };
 type Surveillance = { id: number; classe: number; surveillant: number; surveillant_nom: string };
 
 /** Paramétrage pédagogique : règles de calcul, trimestres, cours (matière + coef + enseignant), surveillants. */
@@ -97,6 +97,12 @@ function Reglages({ annee }: { annee: number | null }) {
             <option value="trimestre">Trimestres</option><option value="semestre">Semestres</option>
           </Choix>
         </div>
+        {p.decoupage_officiel && p.decoupage !== p.decoupage_officiel ? (
+          <p className="rounded-lg bg-or-soft px-3 py-2 text-xs text-[#7a5600]">
+            Dans votre pays, les bulletins officiels sont établis par {p.decoupage_officiel === "semestre" ? "semestre (PLANETE)" : "trimestre"}.
+            {periodes?.length ? " Le découpage de cette année est déjà fait ; il pourra être changé l'an prochain." : ""}
+          </p>
+        ) : null}
         {periodes?.length ? (
           <div className="space-y-1.5">
             {periodes.map((x) => (

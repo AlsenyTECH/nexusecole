@@ -29,7 +29,7 @@ class AnneesTests(BaseRentree):
     def test_preparer_l_annee_suivante_en_reconduisant(self):
         r = self.reconduire()
         self.assertEqual(r["annee"]["statut"], "preparation")
-        self.assertEqual(r["bilan"], {"classes": 2, "frais": 3, "cours": 1, "periodes": 3})
+        self.assertEqual(r["bilan"], {"classes": 2, "frais": 3, "cours": 1, "periodes": 2})  # école du Sénégal : 2 semestres par défaut
         cible = r["annee"]["id"]
         with schema_context(self.ecole_a.schema_name):
             cours = Cours.objects.get(classe__annee=cible)

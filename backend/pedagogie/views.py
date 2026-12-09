@@ -46,7 +46,13 @@ TYPES_ENSEIGNANTS = ("enseignant", "directeur", "surveillant")
 class ParametresSerializer(serializers.ModelSerializer):
     class Meta:
         model = Parametres
-        fields = ["decoupage", "poids_devoirs", "poids_composition", "validation_notes_surveillant"]
+        fields = ["decoupage", "decoupage_officiel", "poids_devoirs", "poids_composition", "validation_notes_surveillant"]
+
+    # Découpage officiel du pays de l'école (semestres au Sénégal) : affiché comme conseil
+    decoupage_officiel = serializers.SerializerMethodField()
+
+    def get_decoupage_officiel(self, _):
+        return Parametres.decoupage_du_pays()
 
 
 class ParametresView(BaseNotes, APIView):

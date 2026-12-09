@@ -12,7 +12,7 @@ export type Annee = {
 };
 export type Classe = { id: number; annee: number; nom: string; niveau: string; bareme: number; effectif: number };
 export type Eleve = {
-  id: number; matricule: string; prenom: string; nom: string; sexe: "F" | "M"; date_naissance: string | null;
+  id: number; matricule: string; ien: string; prenom: string; nom: string; sexe: "F" | "M"; date_naissance: string | null;
   lieu_naissance: string; nationalite: string; adresse: string; ancien_etablissement: string; date_entree: string | null;
   informations_medicales: string; classe: number | null; classe_nom: string | null; telephone_parent: string;
   telephone_contact: string; actif: boolean;
@@ -78,7 +78,7 @@ export type ResultatMatiere = {
   moyenne: number | null; points: number | null; rang: number | null;
 };
 export type ResultatEleve = {
-  inscription: number; eleve: string; matricule: string; prenom: string; nom: string; matieres: ResultatMatiere[];
+  inscription: number; eleve: string; matricule: string; ien?: string; prenom: string; nom: string; matieres: ResultatMatiere[];
   moyenne: number | null; rang: number | null; mention: string; absences: number; absences_justifiees: number; retards: number;
 };
 export type Resultats = {

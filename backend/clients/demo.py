@@ -65,7 +65,7 @@ ENSEIGNANTS = [("prof@lycee-demo.sn", "Rokhaya", "Ndiaye"), ("prof.francais@lyce
 
 
 def remplir_pedagogie(ecole):
-    """Matières, cours, enseignants, surveillant, trimestres, notes et absences de démo (idempotent)."""
+    """Matières, cours, enseignants, surveillant, périodes, notes et absences de démo (idempotent)."""
     import random
 
     from pedagogie import services
@@ -94,15 +94,12 @@ def remplir_pedagogie(ecole):
             if classe.niveau in ("6e", "5e"):
                 Surveillance.objects.create(classe=classe, surveillant=surv)
 
-        n = 3
-        duree = (annee.fin - annee.debut).days + 1
-        for i in range(n):
-            debut = annee.debut + timedelta(days=duree * i // n)
-            fin = annee.fin if i == n - 1 else annee.debut + timedelta(days=duree * (i + 1) // n - 1)
-            Periode.objects.create(annee=annee, ordre=i + 1, debut=debut, fin=fin, nom=f"{'1er' if i == 0 else f'{i + 1}e'} trimestre")
+        # Découpage officiel du pays de l'école (2 semestres au Sénégal)
+        if not annee.periodes.exists():
+            services.generer_periodes(annee)
         t1 = Periode.objects.get(annee=annee, ordre=1)
 
-        # Notes du 1er trimestre pour la 6e A (tirage reproductible)
+        # Notes de la 1re période pour la 6e A (tirage reproductible)
         hasard = random.Random(2026)
         directeur = Utilisateur.objects.filter(role=Role.DIRECTEUR).first()
         jour = min(timezone.localdate(), t1.fin)
@@ -185,7 +182,7 @@ def remplir_familles(ecole):
         cours = Cours.objects.filter(classe__nom="6e A", matiere=maths).first()
         t1 = Periode.objects.filter(annee=annee, ordre=1).first()
         if cours and t1:
-            Evaluation.objects.create(cours=cours, periode=t1, type="composition", titre="Composition du 1er trimestre",
+            Evaluation.objects.create(cours=cours, periode=t1, type="composition", titre=f"Composition du {t1.nom}",
                                       date=timezone.localdate() + timedelta(days=10), sur=20, creee_par=cours.enseignant)
         return True
 

@@ -199,6 +199,10 @@ Paiement annuel (10 mois) : 2 mois offerts.
   disponibilités (proposées par le professeur, validées par la direction), diagnostic, 3 propositions calculées par
   OR-Tools CP-SAT, comparaison par classe ou par professeur, publication — voir
   [docs/etude-emploi-du-temps.md](docs/etude-emploi-du-temps.md)
+- [x] **Compatibilité PLANETE (Sénégal)** : IEN (identifiant de l'élève national) sur la fiche, la carte scolaire et
+  les bulletins, unique s'il est renseigné, recherche et filtre « Sans IEN » ; bulletins semestriels par défaut pour
+  les écoles du Sénégal (découpage officiel par pays dans `clients/pays.py`, le choix déjà fait par une école est gardé)
+- [ ] **Export vers PLANETE** : élèves et notes, dès que le format d'import est connu
 - [ ] **Phase 2c** : recharge Wave / Orange Money réelle (comptes marchands), comptes élèves, SMS/WhatsApp
 - [ ] **Phase 3 – Pilotes** : 3 à 5 écoles
 - [ ] **Phase 4 – Commercial** : facturation automatique, relances, instance dédiée, modules payants

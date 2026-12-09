@@ -55,6 +55,7 @@ function CarteScolaire({ c, config, annee }: { c: CarteImprimable; config: Confi
           <div className="text-[3.3mm] font-semibold leading-tight">{c.eleve.prenom}<br />{c.eleve.nom.toUpperCase()}</div>
           <div><span className="text-[#5d6b66]">Classe </span><b>{c.eleve.classe}</b></div>
           <div><span className="text-[#5d6b66]">Matricule </span>{c.eleve.matricule}</div>
+          {c.eleve.ien ? <div><span className="text-[#5d6b66]">IEN </span>{c.eleve.ien}</div> : null}
           {c.eleve.date_naissance ? <div><span className="text-[#5d6b66]">Né{c.eleve.sexe === "F" ? "e" : ""} le </span>{date(c.eleve.date_naissance)}</div> : null}
         </div>
         <div className="flex flex-col items-center">

@@ -57,6 +57,8 @@ class Eleve(models.Model):
         M = "M", "Garçon"
 
     matricule = models.CharField(max_length=30, unique=True)
+    # Identifiant de l'Élève National (Sénégal, PLANETE) : attribué par le ministère, unique s'il est renseigné
+    ien = models.CharField("IEN", max_length=20, blank=True, default="")
     prenom = models.CharField(max_length=80)
     nom = models.CharField(max_length=80)
     sexe = models.CharField(max_length=1, choices=Sexe.choices)
@@ -75,6 +77,7 @@ class Eleve(models.Model):
 
     class Meta:
         ordering = ["nom", "prenom"]
+        constraints = [models.UniqueConstraint(fields=["ien"], condition=~models.Q(ien=""), name="ien_unique_si_renseigne")]
 
     def __str__(self):
         return f"{self.prenom} {self.nom} ({self.matricule})"

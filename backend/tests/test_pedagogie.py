@@ -237,6 +237,7 @@ class PeriodesTests(BasePedagogie):
     def test_generer_les_trimestres(self):
         with schema_context(self.ecole_a.schema_name):
             Periode.objects.all().delete()
+            Parametres.objects.update_or_create(pk=Parametres.actuels().pk, defaults={"decoupage": "trimestre"})
         r = self.dir.post("/api/periodes/generer", {"annee": self.annee.pk}, format="json")
         self.assertEqual(r.status_code, 201, r.content)
         p = r.json()
