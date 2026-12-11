@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Banknote, BookOpen, BookOpenCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, KeyRound, Landmark, Layers, LockKeyhole, PartyPopper, Presentation, ReceiptText, Repeat, ScanLine, ShieldCheck, Sparkles, Store, UserCheck, UsersRound } from "lucide-react";
+import { AlertTriangle, Banknote, BookOpen, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, KeyRound, Landmark, Layers, LockKeyhole, PartyPopper, Presentation, ReceiptText, Repeat, ScanLine, ShieldCheck, Sparkles, Store, UserCheck, UsersRound } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -38,6 +38,8 @@ import { Personnel } from "@/pages/Personnel";
 import { Recu } from "@/pages/Recu";
 import { Resultats } from "@/pages/Resultats";
 import { Roles } from "@/pages/Roles";
+import { CalendrierEvaluations } from "@/pages/CalendrierEvaluations";
+import { PlanificateurCompositions } from "@/pages/PlanificateurCompositions";
 import { Securite } from "@/pages/Securite";
 import { Verification } from "@/pages/Verification";
 import { useLocation } from "react-router-dom";
@@ -113,6 +115,7 @@ export function EcoleApp() {
       titre: "Pédagogie",
       liens: [
         { vers: "/notes", libelle: "Notes", icone: ClipboardList, visible: notes && (peut("notes.saisir") || peut("notes.saisir_toutes")) },
+        { vers: "/evaluations", libelle: "Calendrier des évaluations", icone: CalendarCheck, visible: notes && peut("notes.voir") },
         { vers: "/appel", libelle: "Appel", icone: UserCheck, visible: absences && peut("absences.saisir") },
         { vers: "/emploi-du-temps", libelle: "Emploi du temps", icone: CalendarDays, visible: notes && peut("eleves.voir") },
         { vers: "/emploi-du-temps/generateur", libelle: "Générer les emplois du temps", icone: Sparkles, visible: notes && peut("emploi_du_temps.gerer") },
@@ -173,6 +176,8 @@ export function EcoleApp() {
         <Route path="frais" element={<GrilleFrais />} />
         <Route path="notes" element={<Notes />} />
         <Route path="appel" element={<Appel />} />
+        <Route path="evaluations" element={<CalendrierEvaluations />} />
+        <Route path="evaluations/compositions" element={<PlanificateurCompositions />} />
         <Route path="resultats" element={<Resultats />} />
         <Route path="cours" element={<Cours />} />
         <Route path="emploi-du-temps" element={<EmploiDuTemps />} />

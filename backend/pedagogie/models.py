@@ -26,6 +26,10 @@ class Parametres(models.Model):
     poids_composition = models.PositiveSmallIntegerField(default=1, help_text="Poids de la composition")
     validation_notes_surveillant = models.BooleanField(
         default=False, help_text="Les notes saisies par un surveillant doivent être validées par l'enseignant")
+    # Règles de planification des évaluations
+    max_evaluations_jour = models.PositiveSmallIntegerField(default=2, help_text="Évaluations au plus par jour et par classe")
+    max_devoirs_semaine = models.PositiveSmallIntegerField(default=4, help_text="Devoirs au plus par semaine et par classe (alerte)")
+    delai_annonce_jours = models.PositiveSmallIntegerField(default=3, help_text="Délai minimal d'annonce d'un devoir (alerte)")
 
     @classmethod
     def actuels(cls):
@@ -162,9 +166,15 @@ class Evaluation(models.Model):
     date = models.DateField()
     sur = models.PositiveSmallIntegerField(default=20, help_text="Note maximale de l'évaluation")
     creee_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    # Planification (facultatif) : horaire, salle et programme annoncés aux élèves et aux familles
+    heure_debut = models.TimeField(null=True, blank=True)
+    heure_fin = models.TimeField(null=True, blank=True)
+    salle = models.CharField(max_length=40, blank=True)
+    programme = models.CharField(max_length=300, blank=True, help_text="Chapitres à réviser")
+    creee_le = models.DateTimeField(auto_now_add=True, null=True)
 
     class Meta:
-        ordering = ["date", "id"]
+        ordering = ["date", "heure_debut", "id"]
 
     def __str__(self):
         return f"{self.titre} ({self.cours})"

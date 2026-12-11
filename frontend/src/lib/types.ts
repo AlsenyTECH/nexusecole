@@ -70,7 +70,8 @@ export type Cours = {
 };
 export type Evaluation = {
   id: number; cours: number; periode: number; type: "devoir" | "composition"; titre: string; date: string; sur: number;
-  nb_notes: number; a_valider: number;
+  nb_notes: number; a_valider: number; heure_debut: string | null; heure_fin: string | null; salle: string; programme: string;
+  classe: number; classe_nom: string; matiere_nom: string; enseignant_nom: string;
 };
 export type LigneNote = { inscription: number; eleve: string; matricule: string; valeur: number | null; absent: boolean; statut: string | null };
 export type ResultatMatiere = {

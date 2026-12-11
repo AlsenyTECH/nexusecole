@@ -4,7 +4,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from comptes.views import CompteViewSet, ConnexionView, MoiView, PersonnelViewSet, RafraichissementView, RoleViewSet
-from pedagogie.views import (AbsenceViewSet, AppelView, BulletinViewSet, ConseilView, CoursViewSet,
+from pedagogie.views import (AbsenceViewSet, AppliquerCompositionsView, PlanificationCompositionsView, AppelView, BulletinViewSet, ConseilView, CoursViewSet,
                              EvaluationViewSet, JournalView, MatiereViewSet, ParametresView, PeriodeViewSet,
                              ReouvertureView, ResultatsView, SurveillanceViewSet, VerificationView)
 from pedagogie.equipe import CreneauViewSet, EnseignantViewSet
@@ -73,6 +73,8 @@ urlpatterns = [
     path("api/finances/impayes", ImpayesView.as_view()),
     path("api/finances/caisse", CaisseView.as_view()),
     path("api/pedagogie/parametres", ParametresView.as_view()),
+    path("api/compositions/planifier", PlanificationCompositionsView.as_view()),
+    path("api/compositions/appliquer", AppliquerCompositionsView.as_view()),
     path("api/pedagogie/journal", JournalView.as_view()),
     path("api/appel", AppelView.as_view()),
     path("api/edt/grille", GrilleView.as_view()),

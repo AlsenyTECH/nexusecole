@@ -26,7 +26,7 @@ type Notes = {
   periodes: { periode: string; bareme: number; moyenne: number | null; verrouille: boolean;
     matieres: { matiere: string; coefficient: number; enseignant: string; moyenne: number | null; notes: NoteEval[] }[] }[];
 } | null;
-type AVenir = { date: string; titre: string; type: string; matiere: string; sur: number }[] | null;
+type AVenir = { date: string; titre: string; type: string; matiere: string; sur: number; heure_debut: string | null; heure_fin: string | null; salle: string; programme: string }[] | null;
 type BulletinResume = { id: number; periode: string; annee: string; classe: string; moyenne: number | null; bareme: number;
   rang: number | null; effectif: number; mention: string; emis_le: string }[] | null;
 type Scolarite = {
@@ -76,7 +76,7 @@ function CarteEnfant({ enfant, notes }: { enfant: Enfant; notes: boolean }) {
       {prochaine ? (
         <div className="flex items-center gap-2 rounded-lg bg-or-soft px-3 py-2 text-sm text-[#5c4100]">
           <CalendarClock className="size-4 shrink-0" />
-          <span>Prochaine évaluation : <b>{prochaine.matiere}</b> — {prochaine.titre}, le {date(prochaine.date, { weekday: "long", day: "numeric", month: "long" })}</span>
+          <span>Prochaine évaluation : <b>{prochaine.matiere}</b> — {prochaine.titre}, le {date(prochaine.date, { weekday: "long", day: "numeric", month: "long" })}{prochaine.heure_debut ? ` à ${prochaine.heure_debut.slice(0, 5).replace(":", " h ")}` : ""}</span>
         </div>
       ) : null}
     </Link>
@@ -177,7 +177,11 @@ function OngletAVenir({ id }: { id: number }) {
       {data.map((e, i) => (
         <div key={i} className="flex items-center gap-3 px-4 py-3">
           <div className="w-28 shrink-0 text-sm font-semibold first-letter:uppercase">{date(e.date, { weekday: "short", day: "numeric", month: "short" })}</div>
-          <div className="min-w-0 flex-1"><div className="font-medium">{e.matiere}</div><div className="text-xs text-muted-foreground">{e.titre} · sur {e.sur}</div></div>
+          <div className="min-w-0 flex-1">
+            <div className="font-medium">{e.matiere}</div>
+            <div className="text-xs text-muted-foreground">{e.titre} · sur {e.sur}{e.heure_debut ? ` · ${e.heure_debut.slice(0, 5)}–${e.heure_fin?.slice(0, 5)}` : ""}{e.salle ? ` · salle ${e.salle}` : ""}</div>
+            {e.programme ? <div className="mt-0.5 text-xs text-foreground/80">À réviser : {e.programme}</div> : null}
+          </div>
           <Pastille ton={e.type === "composition" ? "or" : "bleu"}>{e.type === "composition" ? "Composition" : "Devoir"}</Pastille>
         </div>
       ))}

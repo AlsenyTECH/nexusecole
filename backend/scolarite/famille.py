@@ -148,8 +148,10 @@ class EnfantRubriqueView(BaseFamille):
         # Prévue = pas encore passée, ou du jour mais pas encore notée
         evals = (Evaluation.objects.filter(cours__classe=insc.classe, date__gte=timezone.localdate())
                  .annotate(nb_notes=Count("notes")).filter(Q(date__gt=timezone.localdate()) | Q(nb_notes=0))
-                 .select_related("cours__matiere").order_by("date"))
-        return [{"date": e.date, "titre": e.titre, "type": e.type, "matiere": e.cours.matiere.nom, "sur": e.sur} for e in evals]
+                 .select_related("cours__matiere").order_by("date", "heure_debut"))
+        return [{"date": e.date, "titre": e.titre, "type": e.type, "matiere": e.cours.matiere.nom, "sur": e.sur,
+                 "heure_debut": e.heure_debut, "heure_fin": e.heure_fin, "salle": e.salle, "programme": e.programme}
+                for e in evals]
 
     def bulletins(self, insc):
         from pedagogie.models import Bulletin

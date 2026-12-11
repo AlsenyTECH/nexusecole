@@ -1,16 +1,16 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BookOpenCheck, CheckCheck, ClipboardList, Lock, Plus, Save } from "lucide-react";
 import { toast } from "sonner";
-import { Champ, Choix, EnTete, Liste, Pastille } from "@/components/design";
+import { Choix, EnTete, Liste, Pastille } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PlanifierEvaluation } from "@/components/PlanifierEvaluation";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { api, messageErreur, post, type Page } from "@/lib/api";
-import { date } from "@/lib/format";
+import { aujourdhui, date } from "@/lib/format";
 import { periodeCourante, useAnneeActive, usePeriodes, useRafraichir } from "@/lib/requetes";
 import type { Cours, Evaluation, LigneNote } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -86,23 +86,12 @@ function Evaluations({ cours, periode, ouvrir }: { cours: Cours; periode: number
     queryFn: async () => (await api<Page<Evaluation>>(`/api/evaluations?cours=${cours.id}&periode=${periode}`)).results,
   });
   const [nouvelle, setNouvelle] = useState(false);
-  const [f, setF] = useState({ titre: "", type: "devoir", date: new Date().toLocaleDateString("sv-SE"), sur: "20" });
-
-  async function creer(e: FormEvent) {
-    e.preventDefault();
-    try {
-      const ev = await post<Evaluation>("/api/evaluations", { ...f, sur: Number(f.sur), cours: cours.id, periode });
-      rafraichir("evaluations");
-      setNouvelle(false);
-      ouvrir(ev.id);
-    } catch (err) {
-      toast.error(messageErreur(err));
-    }
-  }
+  const { annee } = useAnneeActive();
+  const { data: periodes } = usePeriodes(annee?.id);
 
   return (
     <>
-      <div className="flex justify-end"><Button onClick={() => setNouvelle(true)}><Plus /> Nouvelle évaluation</Button></div>
+      <div className="flex justify-end"><Button onClick={() => setNouvelle(true)}><Plus /> Planifier une évaluation</Button></div>
       {evaluations?.length ? (
         <Liste>
           {evaluations.map((ev) => (
@@ -112,7 +101,7 @@ function Evaluations({ cours, periode, ouvrir }: { cours: Cours; periode: number
               </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{ev.titre}</div>
-                <div className="text-xs text-muted-foreground">{ev.type === "composition" ? "Composition" : "Devoir"} · {date(ev.date)} · sur {ev.sur}</div>
+                <div className="text-xs text-muted-foreground">{ev.type === "composition" ? "Composition" : "Devoir"} · {date(ev.date)}{ev.heure_debut ? ` · ${ev.heure_debut.slice(0, 5)}–${ev.heure_fin?.slice(0, 5)}` : ""} · sur {ev.sur}{ev.date > aujourdhui() ? " · à venir" : ""}</div>
               </div>
               {ev.a_valider ? <Pastille ton="or">{ev.a_valider} à valider</Pastille> : null}
               <span className="text-sm text-muted-foreground chiffres">{ev.nb_notes} note{ev.nb_notes > 1 ? "s" : ""}</span>
@@ -121,25 +110,8 @@ function Evaluations({ cours, periode, ouvrir }: { cours: Cours; periode: number
         </Liste>
       ) : evaluations ? <EmptyState icon={ClipboardList} title="Aucune évaluation pour cette période" /> : null}
 
-      <Dialog open={nouvelle} onOpenChange={setNouvelle}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Nouvelle évaluation</DialogTitle></DialogHeader>
-          <form onSubmit={creer} className="grid gap-4 sm:grid-cols-2">
-            <Champ label="Titre" className="sm:col-span-2"><Input required value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} placeholder="ex. Devoir n°1" /></Champ>
-            <Champ label="Type">
-              <Choix value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
-                <option value="devoir">Devoir / interrogation</option><option value="composition">Composition</option>
-              </Choix>
-            </Champ>
-            <Champ label="Noté sur"><Input type="number" min={1} max={100} value={f.sur} onChange={(e) => setF({ ...f, sur: e.target.value })} /></Champ>
-            <Champ label="Date"><Input type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Champ>
-            <DialogFooter className="sm:col-span-2">
-              <Button type="button" variant="secondary" onClick={() => setNouvelle(false)}>Annuler</Button>
-              <Button type="submit">Créer et saisir les notes</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <PlanifierEvaluation ouvert={nouvelle} fermer={() => setNouvelle(false)} cours={cours} periodes={periodes}
+        apres={(ev) => { rafraichir("evaluations"); if (ev.date <= aujourdhui()) ouvrir(ev.id); }} />
     </>
   );
 }

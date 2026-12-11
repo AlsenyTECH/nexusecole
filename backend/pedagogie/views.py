@@ -17,7 +17,7 @@ from comptes.permissions import AbonnementValide, ModuleActif, permission
 from scolarite.models import AnneeScolaire, Classe, Inscription
 from scolarite.perimetre import classe_visible, filtrer
 
-from . import services
+from . import planification, services
 from .models import (Absence, Bulletin, Cours, Creneau, Evaluation, Matiere, Note, Parametres, Periode, ProfilEnseignant,
                      Surveillance)
 
@@ -46,7 +46,8 @@ TYPES_ENSEIGNANTS = ("enseignant", "directeur", "surveillant")
 class ParametresSerializer(serializers.ModelSerializer):
     class Meta:
         model = Parametres
-        fields = ["decoupage", "decoupage_officiel", "poids_devoirs", "poids_composition", "validation_notes_surveillant"]
+        fields = ["decoupage", "decoupage_officiel", "poids_devoirs", "poids_composition", "validation_notes_surveillant",
+                  "max_evaluations_jour", "max_devoirs_semaine", "delai_annonce_jours"]
 
     # Découpage officiel du pays de l'école (semestres au Sénégal) : affiché comme conseil
     decoupage_officiel = serializers.SerializerMethodField()
@@ -186,26 +187,53 @@ class SurveillanceViewSet(BaseNotes, mixins.ListModelMixin, mixins.CreateModelMi
 class EvaluationSerializer(serializers.ModelSerializer):
     nb_notes = serializers.IntegerField(source="notes.count", read_only=True)
     a_valider = serializers.SerializerMethodField()
+    classe = serializers.IntegerField(source="cours.classe_id", read_only=True)
+    classe_nom = serializers.CharField(source="cours.classe.nom", read_only=True)
+    matiere_nom = serializers.CharField(source="cours.matiere.nom", read_only=True)
+    enseignant_nom = serializers.SerializerMethodField()
 
     class Meta:
         model = Evaluation
-        fields = ["id", "cours", "periode", "type", "titre", "date", "sur", "nb_notes", "a_valider"]
+        fields = ["id", "cours", "periode", "type", "titre", "date", "sur", "nb_notes", "a_valider", "heure_debut", "heure_fin",
+                  "salle", "programme", "classe", "classe_nom", "matiere_nom", "enseignant_nom"]
+
+    def get_enseignant_nom(self, e):
+        u = e.cours.enseignant
+        return u.nom_complet if u else ""
+
+    def validate(self, attrs):
+        debut = attrs.get("heure_debut", getattr(self.instance, "heure_debut", None))
+        fin = attrs.get("heure_fin", getattr(self.instance, "heure_fin", None))
+        if bool(debut) != bool(fin):
+            raise ValidationError({"heure_fin": "Indiquez l'heure de début et l'heure de fin, ou aucune des deux."})
+        if debut and fin and fin <= debut:
+            raise ValidationError({"heure_fin": "L'heure de fin doit être après l'heure de début."})
+        return attrs
 
     def get_a_valider(self, e):
         return e.notes.filter(statut=Note.Statut.A_VALIDER).count()
 
 
 class EvaluationViewSet(BaseNotes, viewsets.ModelViewSet):
-    queryset = Evaluation.objects.select_related("cours__classe", "periode")
+    queryset = Evaluation.objects.select_related("cours__classe", "cours__matiere", "cours__enseignant", "periode")
     serializer_class = EvaluationSerializer
     permission_classes = [AbonnementValide, ModuleActif, permission("notes.voir", "notes.saisir")]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
         qs = filtrer(super().get_queryset(), self.request.user, "cours__classe")
-        for p in ("cours", "periode"):
-            if v := self.request.query_params.get(p):
+        qp = self.request.query_params
+        for p in ("cours", "periode", "type"):
+            if v := qp.get(p):
                 qs = qs.filter(**{p: v})
+        if v := qp.get("classe"):
+            qs = qs.filter(cours__classe=v)
+        if v := qp.get("niveau"):
+            qs = qs.filter(cours__classe__niveau=v)
+        if v := qp.get("debut"):
+            qs = qs.filter(date__gte=v)
+        if v := qp.get("fin"):
+            qs = qs.filter(date__lte=v)
         return qs
 
     def _controler(self, cours, periode):
@@ -214,13 +242,52 @@ class EvaluationViewSet(BaseNotes, viewsets.ModelViewSet):
         if services.est_verrouille(cours.classe, periode):
             raise ValidationError({"detail": "Période verrouillée par le conseil de classe."})
 
+    def _regles(self, cours, d, exclure=None):
+        """Refuse une évaluation en conflit bloquant ; la direction peut passer outre avec « forcer »."""
+        v = planification.verifier(cours, d["date"], d.get("heure_debut"), d.get("heure_fin"), d.get("type", "devoir"),
+                                   d.get("periode"), exclure=exclure)
+        forcer = str(self.request.data.get("forcer", "")).lower() in ("1", "true")
+        if v["bloquants"] and not (forcer and self.request.user.a_permission("notes.valider")):
+            raise ValidationError({"detail": v["bloquants"][0], "conflits": v})
+
     def perform_create(self, serializer):
-        self._controler(serializer.validated_data["cours"], serializer.validated_data["periode"])
+        d = serializer.validated_data
+        self._controler(d["cours"], d["periode"])
+        self._regles(d["cours"], d)
         serializer.save(creee_par=self.request.user)
 
     def perform_update(self, serializer):
         self._controler(serializer.instance.cours, serializer.instance.periode)
+        champs = ("date", "heure_debut", "heure_fin", "type", "periode")
+        if any(c in serializer.validated_data for c in champs):
+            d = {c: serializer.validated_data.get(c, getattr(serializer.instance, c)) for c in champs}
+            self._regles(serializer.instance.cours, d, exclure=serializer.instance.pk)
         serializer.save()
+
+    @action(detail=False, methods=["post"], url_path="verifier")
+    def verifier(self, request):
+        """Contrôle à blanc : {cours, date, heure_debut?, heure_fin?, type?, periode?, id?} → bloquants et alertes."""
+        cours = get_object_or_404(filtrer(Cours.objects.select_related("classe", "matiere"), request.user, "classe"),
+                                  pk=request.data.get("cours"))
+        try:
+            jour = date.fromisoformat(str(request.data.get("date")))
+        except ValueError:
+            raise ValidationError({"date": "Date invalide."})
+        periode = Periode.objects.filter(pk=request.data.get("periode")).first() if request.data.get("periode") else None
+        try:
+            v = planification.verifier(cours, jour, request.data.get("heure_debut"), request.data.get("heure_fin"),
+                                       request.data.get("type") or "devoir", periode, exclure=request.data.get("id"))
+        except ValueError:
+            raise ValidationError({"heure_debut": "Heure invalide (HH:MM)."})
+        return Response(v)
+
+    @action(detail=False, methods=["get"], url_path="suggestions")
+    def suggestions(self, request):
+        """Prochaines séances libres de la matière dans l'emploi du temps (?cours=…&semaines=3)."""
+        cours = get_object_or_404(filtrer(Cours.objects.select_related("classe", "matiere"), request.user, "classe"),
+                                  pk=request.query_params.get("cours"))
+        semaines = min(int(request.query_params.get("semaines") or 5), 8)
+        return Response(planification.suggestions(cours, semaines=semaines))
 
     def perform_destroy(self, instance):
         self._controler(instance.cours, instance.periode)
@@ -434,3 +501,77 @@ class VerificationView(APIView):
             "mention": c["mention"], "emis_le": b.emis_le, "empreinte": b.empreinte,
             "cle_publique": services.cle_publique_b64(),
         })
+
+
+# --------------------------------------------------------------------------- #
+# Planificateur des compositions
+# --------------------------------------------------------------------------- #
+class DemandeCompositionsSerializer(serializers.Serializer):
+    periode = serializers.PrimaryKeyRelatedField(queryset=Periode.objects.all())
+    classes = serializers.PrimaryKeyRelatedField(queryset=Classe.objects.all(), many=True, required=False)
+    niveaux = serializers.ListField(child=serializers.CharField(), required=False)
+    debut = serializers.DateField()
+    fin = serializers.DateField()
+    plages = serializers.ListField(child=serializers.ListField(child=serializers.TimeField(), min_length=2, max_length=2),
+                                   min_length=1, max_length=6)
+    max_par_jour = serializers.IntegerField(min_value=1, max_value=4, default=2)
+    communes = serializers.BooleanField(default=True)
+    samedi = serializers.BooleanField(default=False)
+    simultanees_max = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    durees = serializers.DictField(child=serializers.IntegerField(min_value=30, max_value=300), required=False)
+    jours_exclus = serializers.ListField(child=serializers.DateField(), required=False)
+
+    def validate(self, a):
+        if a["fin"] < a["debut"]:
+            raise ValidationError({"fin": "La fin doit suivre le début."})
+        if (a["fin"] - a["debut"]).days > 31:
+            raise ValidationError({"fin": "Trois à dix jours suffisent d'habitude ; 31 jours au plus."})
+        for d, f in a["plages"]:
+            if f <= d:
+                raise ValidationError({"plages": "Chaque plage doit finir après son début."})
+        classes = list(a.get("classes") or [])
+        if a.get("niveaux"):
+            classes += list(Classe.objects.filter(annee=a["periode"].annee, niveau__in=a["niveaux"]))
+        if not classes:
+            classes = list(Classe.objects.filter(annee=a["periode"].annee))
+        a["classes"] = sorted({c.pk: c for c in classes}.values(), key=lambda c: (c.niveau, c.nom))
+        return a
+
+
+class PlanificationCompositionsView(BaseNotes, APIView):
+    """POST : calcule une proposition de calendrier des compositions (rien n'est enregistré)."""
+
+    permission_classes = [AbonnementValide, ModuleActif, permission("notes.valider", "notes.valider")]
+
+    def post(self, request):
+        s = DemandeCompositionsSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        demande = planification.Demande(
+            periode=d["periode"], classes=d["classes"], debut=d["debut"], fin=d["fin"],
+            plages=[tuple(p) for p in d["plages"]], max_par_jour=d["max_par_jour"], communes=d["communes"],
+            samedi=d["samedi"], simultanees_max=d.get("simultanees_max"), durees=d.get("durees") or {},
+            jours_exclus=d.get("jours_exclus") or [])
+        return Response(planification.planifier(demande))
+
+
+class AppliquerCompositionsView(BaseNotes, APIView):
+    """POST {periode, epreuves, titre?} : crée les compositions proposées (remplace celles encore sans notes)."""
+
+    permission_classes = [AbonnementValide, ModuleActif, permission("notes.valider", "notes.valider")]
+
+    def post(self, request):
+        periode = get_object_or_404(Periode, pk=request.data.get("periode"))
+        epreuves = request.data.get("epreuves") or []
+        if not isinstance(epreuves, list) or not epreuves:
+            raise ValidationError({"epreuves": "Aucune épreuve à enregistrer."})
+        try:
+            for e in epreuves:
+                if not (periode.debut <= date.fromisoformat(str(e["date"])) <= periode.fin):
+                    raise ValidationError({"detail": f"{e['matiere']} : date hors du {periode.nom}."})
+            n = planification.appliquer(periode, epreuves, request.user, request.data.get("titre") or None)
+        except (KeyError, TypeError, ValueError):
+            raise ValidationError({"epreuves": "Proposition illisible : relancez le calcul."})
+        from comptes.securite import journaliser
+        journaliser(request, "compositions.planifiees", objet=periode.nom, nombre=n)
+        return Response({"crees": n}, status=status.HTTP_201_CREATED)

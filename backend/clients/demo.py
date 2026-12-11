@@ -422,3 +422,64 @@ def remplir_carte(ecole):
         for insc in inscriptions[:4]:
             billetterie.vendre(soiree, par=caissier, eleve=insc.eleve, moyen="portefeuille")
         return True
+
+
+# Devoirs annoncés, avec les chapitres à réviser (matière → programme)
+PROGRAMMES = {"Mathématiques": "Fractions et nombres décimaux", "Français": "Le conte africain : lecture et expression écrite",
+              "Anglais": "Present perfect, vocabulary of the family", "Histoire-Géographie": "Les grands empires du Soudan occidental",
+              "Sciences de la vie et de la Terre": "La respiration", "Calcul": "Multiplication des nombres décimaux"}
+
+
+def remplir_planification(ecole):
+    """
+    Planification de démonstration (idempotent) :
+    - des devoirs placés sur les prochaines séances de l'emploi du temps (règles de conflit respectées) ;
+    - le calendrier des compositions du lycée, calculé par le planificateur, sur les deux dernières semaines de la période.
+    """
+    from pedagogie import planification
+    from pedagogie.models import Cours, Creneau, Evaluation, Periode
+
+    with schema_context(ecole.schema_name):
+        annee = AnneeScolaire.objects.filter(active=True).first()
+        if not annee or Evaluation.objects.filter(heure_debut__isnull=False).exists():
+            return False
+        aujourd_hui = timezone.localdate()
+        periodes = list(Periode.objects.filter(annee=annee).order_by("ordre"))
+        if not periodes:
+            return False
+        # Devoirs : deux par classe dotée d'un emploi du temps
+        for classe in Classe.objects.filter(annee=annee, cours__creneaux__isnull=False).distinct():
+            for cours in Cours.objects.filter(classe=classe, creneaux__isnull=False).distinct().select_related("matiere")[:3]:
+                s = planification.suggestions(cours, a_partir=aujourd_hui, semaines=3, nombre=1)
+                if not s or not cours.enseignant_id:
+                    continue
+                s = s[0]
+                periode = next((p for p in periodes if p.debut <= s["date"] <= p.fin), None)
+                if periode:
+                    Evaluation.objects.create(
+                        cours=cours, periode=periode, type="devoir", titre=f"Devoir de {cours.matiere.nom.lower()}",
+                        date=s["date"], heure_debut=s["heure_debut"], heure_fin=s["heure_fin"], salle=s["salle"],
+                        programme=PROGRAMMES.get(cours.matiere.nom, ""), sur=20, creee_par=cours.enseignant)
+        # Compositions du lycée : les deux dernières semaines de la période en cours (ou de la suivante si trop proche)
+        periode = next((p for p in periodes if p.debut <= aujourd_hui <= p.fin and (p.fin - aujourd_hui).days >= 10), None) \
+            or next((p for p in periodes if p.debut > aujourd_hui), periodes[-1])
+        lycee = list(Classe.objects.filter(annee=annee, niveau__in=["Seconde", "Première", "Terminale"]))
+        if lycee:
+            # Fenêtre de deux semaines en fin de période, en évitant les vacances de fin d'année (23 déc. → 2 janv.)
+            fin = periode.fin
+            if date(fin.year if fin.month == 12 else fin.year - 1, 12, 23) <= fin <= date(fin.year if fin.month == 1 else fin.year + 1, 1, 2):
+                fin = date(fin.year if fin.month == 12 else fin.year - 1, 12, 20)
+            vacances = [date(y, 12, 23) + timedelta(days=i) for y in (fin.year - 1, fin.year) for i in range(11)]
+            debut = fin - timedelta(days=13)
+            if any(debut <= v <= fin for v in vacances):
+                debut = fin - timedelta(days=24)  # la fenêtre enjambe les vacances : on l'élargit d'autant
+            demande = planification.Demande(
+                periode=periode, classes=lycee, debut=debut, fin=fin, jours_exclus=vacances,
+                plages=[(planification._t("08:00"), planification._t("11:00")), (planification._t("11:30"), planification._t("13:30")),
+                        (planification._t("15:00"), planification._t("17:00"))],
+                max_par_jour=2, communes=True)
+            r = planification.planifier(demande, limite=10.0)
+            directeur = Utilisateur.objects.filter(role=Role.DIRECTEUR).first()
+            if r["ok"] and directeur:
+                planification.appliquer(periode, r["epreuves"], directeur)
+        return True
