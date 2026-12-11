@@ -1,12 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { LogOut, Menu, Moon, Sun, UserCog, X, type LucideIcon } from "lucide-react";
+import { LayoutGrid, LogOut, Moon, Search, Sun, UserCog, type LucideIcon } from "lucide-react";
+import { Recherche, useRaccourciRecherche } from "@/components/Recherche";
 import { MonCompte } from "@/components/MonCompte";
 import { Avatar, initialesEcole } from "@/components/design";
 import { choisirMode, useSombre } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-export type Lien = { vers: string; libelle: string; icone: LucideIcon; visible?: boolean };
+export type Lien = { vers: string; libelle: string; icone: LucideIcon; visible?: boolean; /** Libellé de la barre du bas (téléphone). */ court?: string };
 export type Groupe = { titre: string; liens: Lien[] };
 
 /**
@@ -26,6 +27,9 @@ export function Layout({ groupes, bas, marque, utilisateur, deconnecter, bandeau
   const libelleMode = sombre ? "Passer en mode clair" : "Passer en mode sombre";
   const [menu, setMenu] = useState(false);
   const [compte, setCompte] = useState(false);
+  const [recherche, setRecherche] = useState(false);
+  const ouvrirRecherche = useCallback(() => setRecherche(true), []);
+  useRaccourciRecherche(ouvrirRecherche);
   const { pathname } = useLocation();
   useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [pathname]);
 
@@ -35,6 +39,7 @@ export function Layout({ groupes, bas, marque, utilisateur, deconnecter, bandeau
   const tous = visibles.flatMap((g) => g.liens);
   // Les 4 premiers écrans visibles pour ce rôle (barre du bas sur téléphone)
   const basLiens = (bas.map((v) => tous.find((l) => l.vers === v)).filter(Boolean) as Lien[]).slice(0, 4);
+  const autres = tous.filter((l) => !basLiens.includes(l));
 
   const Logo = ({ petit }: { petit?: boolean }) =>
     marque.logo ? (
@@ -57,6 +62,10 @@ export function Layout({ groupes, bas, marque, utilisateur, deconnecter, bandeau
             {marque.sousTitre ? <div className="truncate text-[11px] text-sidebar-muted">{marque.sousTitre}</div> : null}
           </div>
         </div>
+        <button onClick={ouvrirRecherche} className="mx-3 mb-5 flex items-center gap-2.5 rounded-lg border border-sidebar-border bg-white/5 px-3 py-2 text-sm text-sidebar-muted hover:border-sidebar-muted hover:text-white">
+          <Search className="size-4" /> <span className="flex-1 text-left">Rechercher</span>
+          <kbd className="rounded border border-sidebar-border px-1.5 text-[11px]">Ctrl K</kbd>
+        </button>
         <nav className="defilement-fin flex-1 space-y-6 overflow-y-auto px-3">
           {visibles.map((g) => (
             <div key={g.titre}>
@@ -114,39 +123,9 @@ export function Layout({ groupes, bas, marque, utilisateur, deconnecter, bandeau
           <Logo petit />
           <span className="truncate font-heading text-lg font-semibold">{marque.nom}</span>
         </div>
-        <button onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu} className="-mr-2 rounded-lg p-2 text-muted-foreground hover:bg-muted">
-          {menu ? <X className="size-5" /> : <Menu className="size-5" />}
+        <button onClick={ouvrirRecherche} aria-label="Rechercher" className="-mr-2 rounded-lg p-2 text-muted-foreground hover:bg-muted">
+          <Search className="size-5" />
         </button>
-        {menu ? (
-          <>
-            <div className="fixed inset-0 top-[57px] bg-black/20" onClick={() => setMenu(false)} />
-            <div className="absolute right-3 top-full z-40 mt-2 max-h-[calc(100dvh-57px-5.5rem)] w-64 animate-apparition overflow-y-auto rounded-2xl border border-border bg-popover p-2 shadow-haute">
-              <div className="flex items-center gap-3 border-b border-border px-2 pb-3 pt-1">
-                <Avatar prenom={utilisateur.prenom} nom={utilisateur.nom} taille="sm" />
-                <div className="leading-tight">
-                  <div className="text-sm font-semibold">{utilisateur.prenom} {utilisateur.nom}</div>
-                  <div className="text-xs text-muted-foreground">{utilisateur.detail}</div>
-                </div>
-              </div>
-              <div className="py-1">
-                {tous.filter((l) => !basLiens.includes(l)).map(({ vers, libelle, icone: Icone }) => (
-                  <NavLink key={vers} to={vers} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-muted">
-                    <Icone className="size-[18px] text-muted-foreground" /> {libelle}
-                  </NavLink>
-                ))}
-              </div>
-              <button onClick={() => choisirMode(sombre ? "clair" : "sombre")} className="flex w-full items-center gap-3 rounded-lg border-t border-border px-3 py-2.5 text-sm font-medium hover:bg-muted">
-                {sombre ? <Sun className="size-[18px] text-muted-foreground" /> : <Moon className="size-[18px] text-muted-foreground" />} {libelleMode}
-              </button>
-              <button onClick={() => { setMenu(false); setCompte(true); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-muted">
-                <UserCog className="size-[18px] text-muted-foreground" /> Mon compte
-              </button>
-              <button onClick={deconnecter} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive hover:bg-muted">
-                <LogOut className="size-[18px]" /> Se déconnecter
-              </button>
-            </div>
-          </>
-        ) : null}
       </header>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -157,24 +136,71 @@ export function Layout({ groupes, bas, marque, utilisateur, deconnecter, bandeau
       </div>
 
       {/* Téléphone : barre du bas */}
-      {basLiens.length ? (
+      {/* toujours présente : le bouton Menu donne accès à tous les écrans */}
+      {(
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
-          <div className="grid" style={{ gridTemplateColumns: `repeat(${basLiens.length}, minmax(0, 1fr))` }}>
-            {basLiens.map(({ vers, libelle, icone: Icone }) => (
+          <div className="grid" style={{ gridTemplateColumns: `repeat(${basLiens.length + 1}, minmax(0, 1fr))` }}>
+            {basLiens.map(({ vers, libelle, court, icone: Icone }) => (
               <NavLink key={vers} to={vers} end={vers === "/"} className="flex flex-col items-center gap-1 py-2">
                 {({ isActive }) => (
                   <>
                     <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", isActive ? "bg-primary-soft text-primary" : "text-muted-foreground")}>
                       <Icone className="size-5" />
                     </span>
-                    <span className={cn("text-[11px]", isActive ? "font-semibold text-primary" : "text-muted-foreground")}>{libelle}</span>
+                    <span className={cn("max-w-full truncate px-1 text-[11px]", isActive ? "font-semibold text-primary" : "text-muted-foreground")}>{court ?? libelle}</span>
                   </>
                 )}
               </NavLink>
             ))}
+            <button onClick={() => setMenu(true)} aria-expanded={menu} className="flex flex-col items-center gap-1 py-2">
+              <span className={cn("flex h-7 w-12 items-center justify-center rounded-full", menu ? "bg-primary-soft text-primary" : "text-muted-foreground")}><LayoutGrid className="size-5" /></span>
+              <span className="text-[11px] text-muted-foreground">Menu</span>
+            </button>
           </div>
         </nav>
+      )}
+      {menu ? (
+        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-label="Menu">
+          <div className="absolute inset-0 bg-voile" onClick={() => setMenu(false)} />
+          <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] animate-apparition overflow-y-auto rounded-t-3xl bg-card px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-haute">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
+            <div className="flex items-center gap-3 pb-3">
+              <Avatar prenom={utilisateur.prenom} nom={utilisateur.nom} taille="sm" />
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="truncate text-sm font-semibold">{utilisateur.prenom} {utilisateur.nom}</div>
+                <div className="truncate text-xs text-muted-foreground">{utilisateur.detail}</div>
+              </div>
+              <button onClick={() => choisirMode(sombre ? "clair" : "sombre")} aria-label={libelleMode} className="rounded-lg p-2 text-muted-foreground hover:bg-muted">
+                {sombre ? <Sun className="size-5" /> : <Moon className="size-5" />}
+              </button>
+              <button onClick={() => { setMenu(false); setCompte(true); }} aria-label="Mon compte" className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><UserCog className="size-5" /></button>
+            </div>
+            <button onClick={() => { setMenu(false); ouvrirRecherche(); }} className="mb-3 flex w-full items-center gap-2.5 rounded-xl border bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground">
+              <Search className="size-4" /> Élève, téléphone d'un parent, écran…
+            </button>
+            {visibles.map((g) => {
+              const ls = g.liens.filter((l) => autres.includes(l));
+              return ls.length ? (
+                <div key={g.titre} className="mb-3">
+                  <div className="px-1 pb-1.5 text-xs font-medium text-muted-foreground">{g.titre}</div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {ls.map(({ vers, libelle, icone: Icone }) => (
+                      <NavLink key={vers} to={vers} end={vers === "/"} className={({ isActive }) => cn("flex flex-col items-center gap-1.5 rounded-2xl p-2.5 text-center text-[11.5px] font-medium leading-tight",
+                        isActive ? "bg-primary-soft text-accent-foreground" : "bg-muted/60 hover:bg-muted")}>
+                        <Icone className="size-5 text-primary" /> {libelle}
+                      </NavLink>
+                    ))}
+                  </div>
+                </div>
+              ) : null;
+            })}
+            <button onClick={deconnecter} className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-medium text-destructive">
+              <LogOut className="size-4" /> Se déconnecter
+            </button>
+          </div>
+        </div>
       ) : null}
+      <Recherche ouvert={recherche} fermer={() => setRecherche(false)} liens={tous} />
       <MonCompte ouvert={compte} fermer={() => setCompte(false)} />
     </div>
   );

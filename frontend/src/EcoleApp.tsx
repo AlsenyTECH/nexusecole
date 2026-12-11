@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, KeyRound, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, Presentation, ReceiptText, Repeat, ScanLine, ShieldCheck, Sparkles, Store, UserCheck, UsersRound } from "lucide-react";
+import { AlertTriangle, Gauge, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, KeyRound, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, Presentation, ReceiptText, Repeat, ScanLine, ShieldCheck, Sparkles, Store, UserCheck, UsersRound } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -40,6 +40,7 @@ import { Recu } from "@/pages/Recu";
 import { Resultats } from "@/pages/Resultats";
 import { Appreciations } from "@/pages/Appreciations";
 import { ExportMinistere } from "@/pages/ExportMinistere";
+import { Pilotage } from "@/pages/Pilotage";
 import { Roles } from "@/pages/Roles";
 import { ImportEleves } from "@/pages/ImportEleves";
 import { Etablissement } from "@/pages/Etablissement";
@@ -103,10 +104,11 @@ export function EcoleApp() {
       liens: [
         { vers: "/", libelle: "Accueil", icone: Home },
         { vers: "/caisse", libelle: "Caisse", icone: Banknote, visible: frais && peut("frais.encaisser") },
-        { vers: "/impayes", libelle: "Impayés", icone: AlertTriangle, visible: frais && peut("frais.rapports") },
+        { vers: "/impayes", libelle: "Impayés", court: "Impayés", icone: AlertTriangle, visible: frais && peut("frais.rapports") },
+        { vers: "/pilotage", libelle: "Tableau du promoteur", court: "Pilotage", icone: Gauge, visible: peut("journal.voir") },
         { vers: "/messages", libelle: "Messages aux familles", icone: MessagesSquare, visible: peut("messages.envoyer") },
-        { vers: "/controle", libelle: "Contrôle des cartes", icone: ScanLine, visible: carte && peut("acces.controler") },
-        { vers: "/vente", libelle: "Point de vente", icone: Store, visible: carte && peut("ventes.encaisser") },
+        { vers: "/controle", libelle: "Contrôle des cartes", court: "Contrôle", icone: ScanLine, visible: carte && peut("acces.controler") },
+        { vers: "/vente", libelle: "Point de vente", court: "Vente", icone: Store, visible: carte && peut("ventes.encaisser") },
       ],
     },
     {
@@ -194,6 +196,7 @@ export function EcoleApp() {
         <Route path="resultats" element={<Resultats />} />
         <Route path="resultats/appreciations" element={<Appreciations />} />
         <Route path="ministere" element={<ExportMinistere />} />
+        <Route path="pilotage" element={<Pilotage />} />
         <Route path="cours" element={<Cours />} />
         <Route path="emploi-du-temps" element={<EmploiDuTemps />} />
         <Route path="emploi-du-temps/generateur" element={<GenerateurEDT />} />

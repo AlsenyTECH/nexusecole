@@ -19,7 +19,7 @@ export function Eleves() {
   const { peut } = useAuth();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
-  const [classe, setClasse] = useState("");
+  const [classe, setClasse] = useState(params.get("classe") ?? "");
   const [sansIen, setSansIen] = useState(false);
   const { annee } = useAnneeActive();
   const { data: classes = [] } = useClasses(annee?.id);
