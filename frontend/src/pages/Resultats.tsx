@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Award, FileText, Gavel, History, Lock, LockOpen, TrendingDown, TrendingUp, Users } from "lucide-react";
+import { Award, FileText, Gavel, History, PenLine, Lock, LockOpen, TrendingDown, TrendingUp, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Champ, Choix, EnTete, Indicateur, Pastille } from "@/components/design";
 import { Textarea } from "@/components/ui/textarea";
@@ -89,6 +90,7 @@ export function Resultats() {
           <Choix value={periode ?? ""} onChange={(e) => setPeriode(Number(e.target.value))} className="w-44">
             {periodes?.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}
           </Choix>
+          <Button asChild variant="secondary"><Link to="/resultats/appreciations"><PenLine /> Appréciations</Link></Button>
         </>} />
 
       {periodes && !periodes.length ? <EmptyState icon={FileText} title="L'année n'a pas encore de trimestres" description="Créez-les dans « Matières et cours »." /> : null}

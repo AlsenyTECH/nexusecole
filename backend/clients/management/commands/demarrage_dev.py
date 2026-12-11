@@ -49,6 +49,8 @@ class Command(BaseCommand):
             self.stdout.write("  Planification : devoirs annoncés et calendrier des compositions du lycée.")
         if demo.remplir_messages(ecole_demo):
             self.stdout.write("  Messages : reçus, absences et relances prêts dans la boîte d'envoi.")
+        if demo.remplir_ia(ecole_demo):
+            self.stdout.write("  Aide à la décision : alerte de décrochage et appréciations de la 6e A à relire.")
         self.stdout.write(self.style.SUCCESS(
             "\n  Console : http://admin.localhost:5173      (admin@nexusecole.sn)"
             "\n  École   : http://lycee-demo.localhost:5173 (directeur@lycee-demo.sn / Demo-Nexus-2026)"

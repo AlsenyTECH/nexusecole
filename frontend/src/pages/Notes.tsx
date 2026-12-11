@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BookOpenCheck, CheckCheck, ClipboardList, Lock, Plus, Save } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, Camera, CheckCheck, ClipboardList, Lock, Plus, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Choix, EnTete, Liste, Pastille } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PlanifierEvaluation } from "@/components/PlanifierEvaluation";
+import { NotesParPhoto, useEtatIA } from "@/components/ia";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { api, messageErreur, post, type Page } from "@/lib/api";
@@ -127,6 +128,8 @@ function SaisieNotes({ evaluation, retour }: { evaluation: number; retour: () =>
   // ne doit jamais effacer des notes tapées mais pas encore enregistrées.
   const [modifs, setModifs] = useState<Record<number, Saisie>>({});
   const [envoi, setEnvoi] = useState(false);
+  const [photo, setPhoto] = useState(false);
+  const { data: ia } = useEtatIA();
   const champs = useRef<(HTMLInputElement | null)[]>([]);
 
   const initiales = useMemo(() => Object.fromEntries((data?.eleves ?? []).map((e) => [e.inscription,
@@ -180,8 +183,11 @@ function SaisieNotes({ evaluation, retour }: { evaluation: number; retour: () =>
       <EnTete titre={ev.titre} sousTitre={`${ev.type === "composition" ? "Composition" : "Devoir"} du ${date(ev.date)} · noté sur ${ev.sur}${moyenne != null ? ` · moyenne ${moyenne.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}` : ""}`}
         actions={<>
           {data.peut_valider && ev.a_valider ? <Button variant="secondary" onClick={valider}><CheckCheck /> Valider {ev.a_valider} note(s)</Button> : null}
+          {data.peut_saisir && ia?.disponible ? <Button variant="secondary" onClick={() => setPhoto(true)}><Camera /> Par photo</Button> : null}
           {data.peut_saisir ? <Button onClick={enregistrer} disabled={envoi || !modifiees.length || horsBornes}><Save /> Enregistrer{modifiees.length ? ` (${modifiees.length})` : ""}</Button> : null}
         </>} />
+      <NotesParPhoto evaluation={evaluation} sur={ev.sur} ouvert={photo} fermer={() => setPhoto(false)}
+        appliquer={(n) => setModifs((m) => ({ ...m, ...n }))} />
       {!data.peut_saisir ? (
         <p className="flex items-center gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground"><Lock className="size-4" /> Lecture seule : période verrouillée ou cours non attribué.</p>
       ) : null}

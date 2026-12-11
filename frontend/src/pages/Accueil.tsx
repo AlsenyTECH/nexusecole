@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, Banknote, CalendarRange, ClipboardList, Grad
 import { Bandeau, Indicateur, Liste, Pastille, Section } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Demarrage } from "@/components/Demarrage";
+import { CarteAssistant, CarteDecrochage, CarteTresorerie } from "@/components/ia";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ouvrirDocument } from "@/lib/utils";
 import { api } from "@/lib/api";
@@ -76,6 +77,12 @@ export function Accueil({ config }: { config: Config }) {
             <Link to="/impayes"><Indicateur icone={AlertTriangle} valeur={fcfa(f.impayes)} libelle="d'impayés échus" ton="rose" /></Link>
           </>
         ) : null}
+      </div>
+
+      {peut("journal.voir") ? <CarteAssistant /> : null}
+      <div className="grid gap-7 xl:grid-cols-2">
+        {peut("notes.voir") ? <CarteDecrochage /> : null}
+        {peut("frais.rapports") && config.modules.includes("frais") ? <CarteTresorerie /> : null}
       </div>
 
       {f ? (

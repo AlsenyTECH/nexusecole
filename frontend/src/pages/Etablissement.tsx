@@ -4,6 +4,7 @@ import { Copy, Save, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Champ, EnTete, Pastille, Section, initialesEcole } from "@/components/design";
 import { Switch } from "@/components/ui/switch";
+import { ReglagesIA } from "@/components/ia";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,6 +65,7 @@ export function Etablissement() {
         </Section>
       </form>
       <PaiementMobile />
+      <ReglagesIA />
     </div>
   );
 }

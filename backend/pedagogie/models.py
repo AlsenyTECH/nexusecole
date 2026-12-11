@@ -357,3 +357,22 @@ class GenerationEDT(models.Model):
 
     class Meta:
         ordering = ["-cree_le"]
+
+
+class Appreciation(models.Model):
+    """Appréciation générale du conseil de classe, reprise sur le bulletin signé."""
+
+    class Source(models.TextChoices):
+        MANUELLE = "manuelle", "Saisie"
+        REGLES = "regles", "Proposée (règles)"
+        IA = "ia", "Proposée (IA)"
+
+    inscription = models.ForeignKey(Inscription, on_delete=models.CASCADE, related_name="appreciations")
+    periode = models.ForeignKey(Periode, on_delete=models.CASCADE, related_name="appreciations")
+    texte = models.CharField(max_length=400)
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.MANUELLE)
+    auteur = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    modifie_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [("inscription", "periode")]

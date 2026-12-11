@@ -37,6 +37,7 @@ import { Notes } from "@/pages/Notes";
 import { Personnel } from "@/pages/Personnel";
 import { Recu } from "@/pages/Recu";
 import { Resultats } from "@/pages/Resultats";
+import { Appreciations } from "@/pages/Appreciations";
 import { Roles } from "@/pages/Roles";
 import { ImportEleves } from "@/pages/ImportEleves";
 import { Etablissement } from "@/pages/Etablissement";
@@ -188,6 +189,7 @@ export function EcoleApp() {
         <Route path="evaluations" element={<CalendrierEvaluations />} />
         <Route path="evaluations/compositions" element={<PlanificateurCompositions />} />
         <Route path="resultats" element={<Resultats />} />
+        <Route path="resultats/appreciations" element={<Appreciations />} />
         <Route path="cours" element={<Cours />} />
         <Route path="emploi-du-temps" element={<EmploiDuTemps />} />
         <Route path="emploi-du-temps/generateur" element={<GenerateurEDT />} />

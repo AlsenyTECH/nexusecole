@@ -57,6 +57,8 @@ from comptes.securite_views import (DeuxFacteursView, JournalActionsView, LienRe
 from scolarite.export import ExportDonneesView
 from scolarite.import_eleves import ImportElevesView, ModeleImportView  # noqa: E402
 from scolarite.demarrage import DemarrageView, IdentiteEcoleView  # noqa: E402
+from ia.views import (AppreciationsView, AssistantView, DecrochageView, EtatIAView, NotesPhotoView,  # noqa: E402
+                      TresorerieView)
 from messagerie.views import MessageActionView, MessagesView, RelancesView, ReglagesMessagesView  # noqa: E402
 
 urlpatterns = [
@@ -72,6 +74,12 @@ urlpatterns = [
     path("api/eleves/import", ImportElevesView.as_view()),
     path("api/ecole/demarrage", DemarrageView.as_view()),
     path("api/messages", MessagesView.as_view()),
+    path("api/ia/etat", EtatIAView.as_view()),
+    path("api/ia/appreciations", AppreciationsView.as_view()),
+    path("api/ia/decrochage", DecrochageView.as_view()),
+    path("api/ia/tresorerie", TresorerieView.as_view()),
+    path("api/ia/notes-photo", NotesPhotoView.as_view()),
+    path("api/ia/assistant", AssistantView.as_view()),
     path("api/messages/<int:pk>/action", MessageActionView.as_view()),
     path("api/messages/relances", RelancesView.as_view()),
     path("api/messages/reglages", ReglagesMessagesView.as_view()),

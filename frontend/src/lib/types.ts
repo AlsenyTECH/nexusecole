@@ -92,7 +92,7 @@ export type Bulletin = {
   annule_le?: string | null; motif_annulation?: string;
   contenu: Omit<ResultatEleve, "inscription" | "prenom" | "nom"> & {
     ecole: string; annee: string; periode: string; classe: string; effectif: number; bareme: number;
-    statistiques: Resultats["statistiques"];
+    statistiques: Resultats["statistiques"]; appreciation?: string;
   };
 };
 

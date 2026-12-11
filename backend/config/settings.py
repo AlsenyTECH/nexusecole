@@ -67,6 +67,7 @@ TENANT_APPS = [
     "carte",
     "activites",
     "messagerie",
+    "ia",
 ]
 
 INSTALLED_APPS = SHARED_APPS + [app for app in TENANT_APPS if app not in SHARED_APPS]
@@ -126,6 +127,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "connexion": os.environ.get("THROTTLE_CONNEXION", "10/min"),
         "verification": "30/min",
+        "ia": "20/hour",
     },
 }
 

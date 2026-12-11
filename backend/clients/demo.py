@@ -510,3 +510,38 @@ def remplir_messages(ecole):
         for insc in Inscription.objects.filter(pk__in=list(en_retard)).select_related("eleve", "classe"):
             services.relance(insc)
         return Message.objects.exists()
+
+
+def remplir_ia(ecole):
+    """
+    Démo des outils d'aide (idempotent) : deux élèves de 6e A cumulent absences non justifiées et retards
+    (alerte de décrochage), et les appréciations de la 1re période sont proposées par règles, à relire.
+    """
+    from datetime import timedelta
+
+    from ia import appreciations
+    from pedagogie.models import Absence, Appreciation, Periode
+
+    with schema_context(ecole.schema_name):
+        if Appreciation.objects.exists():
+            return False
+        annee = AnneeScolaire.objects.filter(active=True).first()
+        classe = Classe.objects.filter(annee=annee, nom="6e A").first() if annee else None
+        periode = Periode.objects.filter(annee=annee, ordre=1).first() if annee else None
+        if not classe or not periode:
+            return False
+        surv = Utilisateur.objects.filter(email="surveillant@lycee-demo.sn").first() or Utilisateur.objects.filter(
+            role=Role.DIRECTEUR).first()
+        auj = timezone.localdate()
+        inscs = list(Inscription.objects.filter(classe=classe, statut=Inscription.Statut.ACTIVE).order_by("pk"))
+        for insc, jours in ((inscs[-1], (2, 5, 9, 13)), (inscs[-2], (3, 6, 10, 17))) if len(inscs) >= 2 else ():
+            for j in jours:
+                Absence.objects.get_or_create(inscription=insc, date=auj - timedelta(days=j), creneau="matin",
+                                              defaults={"type": "absence", "saisie_par": surv})
+            for j in (1, 4, 8, 11):
+                Absence.objects.get_or_create(inscription=insc, date=auj - timedelta(days=j), creneau="apres_midi",
+                                              defaults={"type": "retard", "saisie_par": surv})
+        textes, source = appreciations.proposer(classe, periode, avec_ia=False)
+        for insc, texte in textes.items():
+            Appreciation.objects.create(inscription_id=insc, periode=periode, texte=texte, source=source)
+        return True

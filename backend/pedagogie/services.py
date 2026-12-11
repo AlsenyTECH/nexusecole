@@ -304,12 +304,16 @@ def tenir_conseil(classe, periode, par, ecole_nom):
     Conseil.objects.create(classe=classe, periode=periode, verrouille_par=par)
     cle = _cle_privee()
     emis = []
+    from .models import Appreciation
+    appreciations = dict(Appreciation.objects.filter(periode=periode, inscription__classe=classe)
+                         .values_list("inscription_id", "texte"))
     for r in resultats["eleves"]:
         contenu = {
             "ecole": ecole_nom, "annee": resultats["annee"], "periode": resultats["periode"], "classe": resultats["classe"],
             "effectif": resultats["effectif"], "bareme": resultats["bareme"], "statistiques": resultats["statistiques"],
             **{k: r[k] for k in ("eleve", "matricule", "ien", "matieres", "moyenne", "rang", "mention",
                                  "absences", "absences_justifiees", "retards")},
+            "appreciation": appreciations.get(r["inscription"], ""),
         }
         octets = canonique(contenu)
         emis.append(Bulletin(

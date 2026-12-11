@@ -97,6 +97,12 @@ export function Bulletin({ famille = false }: { famille?: boolean }) {
               Absences : <b>{c.absences}</b> demi-journée(s) dont {c.absences_justifiees} justifiée(s) · Retards : <b>{c.retards}</b>
               <span className="text-[#5d6b66]"> · plus forte moyenne {note(c.statistiques.plus_forte)}, plus faible {note(c.statistiques.plus_faible)}</span>
             </div>
+            {c.appreciation ? (
+              <div className="col-span-2 rounded-xl border border-[#14201c]/10 p-3 text-sm sm:col-span-4">
+                <div className="text-xs font-semibold uppercase tracking-wide text-[#5d6b66]">Appréciation du conseil de classe</div>
+                <p className="mt-1 italic">{c.appreciation}</p>
+              </div>
+            ) : null}
           </div>
           <div className="flex flex-col items-center text-center">
             {qr ? <img src={qr} alt="QR code de vérification" className="size-28" /> : null}
