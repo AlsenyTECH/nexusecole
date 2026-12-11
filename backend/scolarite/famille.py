@@ -179,6 +179,7 @@ class EnfantRubriqueView(BaseFamille):
             "services": [{"libelle": x.frais.libelle, "depuis": x.debut, "montant": x.frais.montant, "periodicite": x.frais.periodicite}
                          for x in Souscription.objects.filter(inscription=insc, fin__isnull=True).select_related("frais")],
             "payer_par_porte_monnaie": self.request.tenant.a_module(Module.CARTE),
+            "operateurs": _operateurs(self.request),
             "total": s["total"], "paye": s["paye"], "reste": s["reste"], "en_retard": s["en_retard"],
             "echeances": [{"id": e.pk, "libelle": e.libelle, "montant": e.montant, "date_limite": e.date_limite,
                            "paye": e.paye, "reste": e.reste} for e in s["echeances"]],
@@ -292,6 +293,37 @@ class TicketFamilleView(BaseFamille):
             raise ValidationError({"detail": "Les tickets de cette activité se vendent au guichet."})
         t = _metier(lambda: billetterie.vendre(activite, par=request.user, eleve=eleve, moyen="portefeuille"))
         return Response({"code": t.code, "statut": t.statut}, status=201)
+
+
+def _operateurs(request):
+    """Opérateurs mobile money avec lesquels le parent peut payer en ligne (liste vide : paiement à la caisse)."""
+    from carte import paiement_mobile
+    if not request.tenant.a_module(Module.PAIEMENT_MOBILE):
+        return []
+    return [{"code": c, "nom": paiement_mobile.OPERATEURS[c]} for c in paiement_mobile.operateurs_disponibles()]
+
+
+class PayerEcheanceMobileView(BaseFamille):
+    """POST {operateur} → {url} : règle le reste d'une échéance par Wave / Orange Money (reçu émis à la confirmation)."""
+
+    def post(self, request, pk, echeance):
+        from rest_framework.exceptions import APIException
+
+        from carte import paiement_mobile
+        from finances.models import Echeance
+
+        _module(request, Module.PAIEMENT_MOBILE)
+        eleve = self.eleve(pk)
+        e = get_object_or_404(Echeance, pk=echeance, inscription__eleve=eleve)
+        retour = f"{request.scheme}://{request.get_host()}/"
+        try:
+            demande, url = _metier(lambda: paiement_mobile.demander_paiement_echeance(e, request.data.get("operateur"),
+                                                                                    request.user, retour))
+        except paiement_mobile.PaiementMobileIndisponible as err:
+            erreur = APIException(str(err))
+            erreur.status_code = 503
+            raise erreur
+        return Response({"reference": demande.reference, "url": url, "montant": demande.montant}, status=201)
 
 
 class PayerEcheanceView(BaseFamille):

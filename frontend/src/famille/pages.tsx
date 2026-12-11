@@ -1,10 +1,12 @@
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Banknote, CalendarClock, CalendarDays, ChevronRight, ClipboardList, FileText, PartyPopper, ReceiptText, UserCheck, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Bandeau, Indicateur, Liste, Pastille, Section } from "@/components/design";
 import { GrilleSemaine } from "@/components/Grille";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { api, messageErreur, post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -31,6 +33,7 @@ type BulletinResume = { id: number; periode: string; annee: string; classe: stri
   rang: number | null; effectif: number; mention: string; emis_le: string }[] | null;
 type Scolarite = {
   total: number; paye: number; reste: number; en_retard: number; payer_par_porte_monnaie: boolean;
+  operateurs: { code: string; nom: string }[];
   services: { libelle: string; depuis: string; montant: number; periodicite: string }[];
   echeances: { id: number; libelle: string; montant: number; date_limite: string; paye: number; reste: number }[];
   paiements: { id: number; numero_recu: string; montant: number; moyen: string; encaisse_le: string }[];
@@ -240,11 +243,27 @@ function OngletAbsences({ id }: { id: number }) {
   );
 }
 
+const COULEURS_OPERATEUR: Record<string, string> = { wave: "bg-[#1dc8f2] text-[#06263b] hover:bg-[#19b5dc]", orange_money: "bg-[#ff7900] text-white hover:bg-[#e66d00]", free_money: "bg-[#cd1e25] text-white hover:bg-[#b51a20]" };
+
 function OngletScolarite({ id }: { id: number }) {
   const rafraichir = useRafraichir();
+  const naviguer = useNavigate();
+  const [enCours, setEnCours] = useState<number | null>(null);
+  const [aPayer, setAPayer] = useState<{ id: number; libelle: string; reste: number } | null>(null);
   const { data: s } = useQuery(rubrique<Scolarite>(id, "scolarite"));
+  /** Paiement direct de l'échéance par mobile money : page de l'opérateur, puis reçu émis à la confirmation. */
+  async function payerMobile(e: { id: number }, operateur: string) {
+    setEnCours(e.id);
+    try {
+      const r = await post<{ url: string }>(`/api/famille/enfants/${id}/echeances/${e.id}/payer-mobile`, { operateur });
+      if (r.url.startsWith("http")) window.location.assign(r.url);
+      else naviguer(`${r.url}?retour=${encodeURIComponent(`/enfants/${id}?onglet=scolarite`)}`);
+    } catch (err) {
+      toast.error(messageErreur(err));
+      setEnCours(null);
+    }
+  }
   async function payer(e: { id: number; libelle: string; reste: number }) {
-    if (!confirm(`Payer « ${e.libelle} » (${fcfa(e.reste)}) avec le porte-monnaie de la carte ?`)) return;
     try {
       const r = await post<{ paiement: number; numero_recu: string }>(`/api/famille/enfants/${id}/echeances/${e.id}/payer`);
       toast.success(`Payé : reçu ${r.numero_recu}`);
@@ -275,15 +294,35 @@ function OngletScolarite({ id }: { id: number }) {
           </Liste>
         </Section>
       ) : null}
+      <Dialog open={!!aPayer} onOpenChange={(o) => !o && setAPayer(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Payer {aPayer ? fcfa(aPayer.reste) : ""}</DialogTitle>
+            <DialogDescription>{aPayer?.libelle} · le reçu est émis dès la confirmation du paiement.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            {s.operateurs.map((o) => (
+              <Button key={o.code} size="lg" className={COULEURS_OPERATEUR[o.code]} disabled={enCours === aPayer?.id}
+                onClick={() => aPayer && payerMobile(aPayer, o.code)}>{o.nom}</Button>
+            ))}
+            {s.payer_par_porte_monnaie && (
+              <Button size="lg" variant="outline" onClick={() => { if (aPayer) payer(aPayer); setAPayer(null); }}>
+                <Wallet /> Porte-monnaie de la carte
+              </Button>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
       <Section titre="Échéances">
         <Liste>
           {s.echeances.map((e) => (
-            <div key={e.id} className="flex items-center gap-3 px-4 py-3">
-              <div className="flex-1"><div className="font-medium">{e.libelle}</div><div className="text-xs text-muted-foreground">avant le {date(e.date_limite)}</div></div>
+            <div key={e.id} className="flex flex-wrap items-center gap-2 px-4 py-3 sm:gap-3">
+              <div className="min-w-40 flex-1"><div className="font-medium">{e.libelle}</div><div className="text-xs text-muted-foreground">avant le {date(e.date_limite)}{e.reste > 0 && e.paye ? ` · reste ${fcfa(e.reste)}` : ""}</div></div>
               <span className="text-sm chiffres">{fcfa(e.montant)}</span>
               {e.reste === 0 ? <Pastille ton="vert">Payée</Pastille> : e.date_limite < aujourdhui ? <Pastille ton="rouge">En retard</Pastille>
                 : e.paye ? <Pastille ton="or">Partielle</Pastille> : <Pastille ton="gris">À venir</Pastille>}
-              {e.reste > 0 && s.payer_par_porte_monnaie ? <Button size="sm" variant="ghost" onClick={() => payer(e)}>Payer</Button> : null}
+              {e.reste > 0 && (s.payer_par_porte_monnaie || s.operateurs.length > 0)
+                ? <Button size="sm" onClick={() => setAPayer(e)}>Payer</Button> : null}
             </div>
           ))}
         </Liste>

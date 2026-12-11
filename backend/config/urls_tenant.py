@@ -13,10 +13,10 @@ from pedagogie.edt import (DiagnosticView, DisponibilitesView, GenerationViewSet
 from activites.views import ActiviteViewSet
 from carte.views import (CarteEleveView, CartesView, ControleView, GrandLivreView, LectureCarteView, ParametresCarteView,
                          PassageViewSet, PhotoView, PointDeVenteViewSet, ArticleViewSet, PortefeuilleView,
-                         RechargeGuichetView, SimulateurView, VenteViewSet)
-from scolarite.famille import (BulletinFamilleView, EnfantRubriqueView, EnfantsView, PayerEcheanceView, RechargeFamilleView,
+                         RechargeGuichetView, ReglagesPaiementMobileView, SimulateurView, VenteViewSet, WebhookWaveView)
+from scolarite.famille import (BulletinFamilleView, EnfantRubriqueView, EnfantsView, PayerEcheanceMobileView, PayerEcheanceView, RechargeFamilleView,
                                RecuFamilleView, ReglagesPorteMonnaieView, TicketFamilleView)
-from finances.views import (CaisseView, CaisseViewSet, FraisViewSet, ImpayesView, PaiementViewSet, RapportCaissesView,
+from finances.views import (CaisseView, EcheancierView, RapprochementView, CaisseViewSet, FraisViewSet, ImpayesView, PaiementViewSet, RapportCaissesView,
                             SituationView, SouscriptionViewSet)
 from scolarite.views import (AnneeScolaireViewSet, ClasseViewSet, ConfigEcoleView, EleveViewSet, InscriptionViewSet,
                               DecisionsView, LienResponsableViewSet, ReinscriptionsView, ResponsableViewSet, TableauDeBordView)
@@ -57,6 +57,7 @@ from comptes.securite_views import (DeuxFacteursView, JournalActionsView, LienRe
 from scolarite.export import ExportDonneesView
 from scolarite.import_eleves import ImportElevesView, ModeleImportView  # noqa: E402
 from scolarite.demarrage import DemarrageView, IdentiteEcoleView  # noqa: E402
+from messagerie.views import MessageActionView, MessagesView, RelancesView, ReglagesMessagesView  # noqa: E402
 
 urlpatterns = [
     path("api/sante", lambda r: JsonResponse({"ok": True})),
@@ -70,6 +71,10 @@ urlpatterns = [
     path("api/ecole/export", ExportDonneesView.as_view()),
     path("api/eleves/import", ImportElevesView.as_view()),
     path("api/ecole/demarrage", DemarrageView.as_view()),
+    path("api/messages", MessagesView.as_view()),
+    path("api/messages/<int:pk>/action", MessageActionView.as_view()),
+    path("api/messages/relances", RelancesView.as_view()),
+    path("api/messages/reglages", ReglagesMessagesView.as_view()),
     path("api/ecole/identite", IdentiteEcoleView.as_view()),
     path("api/eleves/import/modele", ModeleImportView.as_view()),
     path("api/auth/rafraichir", RafraichissementView.as_view()),
@@ -101,6 +106,7 @@ urlpatterns = [
     path("api/famille/enfants/<int:pk>/reglages", ReglagesPorteMonnaieView.as_view()),
     path("api/famille/enfants/<int:pk>/tickets", TicketFamilleView.as_view()),
     path("api/famille/enfants/<int:pk>/echeances/<int:echeance>/payer", PayerEcheanceView.as_view()),
+    path("api/famille/enfants/<int:pk>/echeances/<int:echeance>/payer-mobile", PayerEcheanceMobileView.as_view()),
     path("api/famille/enfants/<int:pk>/<slug:rubrique>", EnfantRubriqueView.as_view()),
     path("api/eleves/<int:pk>/photo", PhotoView.as_view()),
     path("api/eleves/<int:pk>/carte", CarteEleveView.as_view()),
@@ -113,6 +119,10 @@ urlpatterns = [
     path("api/porte-monnaie/grand-livre", GrandLivreView.as_view()),
     path("api/finances/caisses", RapportCaissesView.as_view()),
     path("api/paiements-mobiles/simulateur/<str:reference>", SimulateurView.as_view()),
+    path("api/paiements-mobiles/webhook/wave", WebhookWaveView.as_view()),
+    path("api/paiements-mobiles/reglages", ReglagesPaiementMobileView.as_view()),
+    path("api/rapprochement", RapprochementView.as_view()),
+    path("api/inscriptions/<int:pk>/echeancier", EcheancierView.as_view()),
     path("api/famille/bulletins/<int:pk>", BulletinFamilleView.as_view()),
     path("api/famille/recus/<int:pk>", RecuFamilleView.as_view()),
     path("api/", include(router.urls)),

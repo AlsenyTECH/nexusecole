@@ -490,12 +490,14 @@ class SimulateurView(APIView):
     def _demande(self, reference):
         if not paiement_mobile.simulation_active():
             raise NotFound()
-        return get_object_or_404(DemandeRecharge.objects.select_related("portefeuille__eleve"), reference=reference)
+        return get_object_or_404(DemandeRecharge.objects.select_related("portefeuille__eleve", "echeance__inscription__eleve"),
+                                 reference=reference)
 
     def get(self, request, reference):
         d = self._demande(reference)
+        eleve = d.echeance.inscription.eleve if d.echeance_id else d.portefeuille.eleve
         return Response({"montant": d.montant, "operateur": paiement_mobile.OPERATEURS[d.operateur], "statut": d.statut,
-                         "ecole": request.tenant.nom, "eleve": d.portefeuille.eleve.prenom})
+                         "ecole": request.tenant.nom, "eleve": eleve.prenom, "objet": paiement_mobile.libelle(d)})
 
     def post(self, request, reference):
         self._demande(reference)
@@ -503,3 +505,56 @@ class SimulateurView(APIView):
                                                            f"SIM-{reference[:8].upper()}"))
         return Response({"statut": d.statut})
 
+
+
+# --------------------------------------------------------------------------- #
+# Wave : notifications et réglages du compte marchand de l'école
+# --------------------------------------------------------------------------- #
+class WebhookWaveView(APIView):
+    """
+    Notification de Wave (serveur à serveur). Authentifiée par la signature HMAC « Wave-Signature »
+    calculée avec le secret du compte de l'école : sans elle, rien n'est crédité.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        import json
+        wave = paiement_mobile.Wave.pour_ecole()
+        corps = request.body
+        if wave is None or not wave.signature_valide(corps, request.headers.get("Wave-Signature", "")):
+            return Response({"detail": "Signature invalide."}, status=401)
+        try:
+            evt = json.loads(corps)
+        except ValueError:
+            return Response({"detail": "Corps illisible."}, status=400)
+        data = evt.get("data") or {}
+        ref = data.get("client_reference")
+        if ref and evt.get("type") in ("checkout.session.completed", "checkout.session.payment_failed"):
+            succes = evt["type"] == "checkout.session.completed" and data.get("payment_status") == "succeeded"
+            try:
+                paiement_mobile.traiter_resultat(ref, succes, data.get("transaction_id") or data.get("id", ""))
+            except DjangoValidationError:
+                pass  # référence inconnue : on accuse réception pour que Wave n'insiste pas
+        return Response({"recu": True})
+
+
+class ReglagesPaiementMobileView(APIView):
+    """GET : état (jamais les clés) ; PATCH {wave_cle_api, wave_secret_webhook, wave_actif}."""
+
+    permission_classes = [AbonnementValide, permission("frais.parametrer")]
+
+    def get(self, request):
+        d = paiement_mobile.etat()
+        d["webhook_wave"] = f"https://{request.get_host()}/api/paiements-mobiles/webhook/wave"
+        return Response(d)
+
+    def patch(self, request):
+        from comptes.securite import journaliser
+        r = paiement_mobile.enregistrer_wave(request.data.get("wave_cle_api"), request.data.get("wave_secret_webhook"),
+                                            request.data.get("wave_actif"))
+        if request.data.get("wave_actif") and not r.wave_actif:
+            raise ValidationError({"detail": "Saisissez la clé d'API et le secret du webhook avant d'activer Wave."})
+        journaliser(request, "paiement_mobile.reglages", objet="Wave", actif=r.wave_actif)
+        return self.get(request)

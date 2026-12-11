@@ -121,7 +121,8 @@ function Recharge({ id, operateurs, ouvert, fermer }: { id: number; operateurs: 
     try {
       const r = await post<{ url: string }>(`/api/famille/enfants/${id}/recharges`, { montant: Number(montant), operateur });
       // Page de paiement de l'opérateur (simulateur en démonstration), puis retour au porte-monnaie
-      naviguer(`${r.url}?retour=${encodeURIComponent(`/enfants/${id}?onglet=porte-monnaie`)}`);
+      if (r.url.startsWith("http")) window.location.assign(r.url);
+      else naviguer(`${r.url}?retour=${encodeURIComponent(`/enfants/${id}?onglet=porte-monnaie`)}`);
     } catch (err) {
       toast.error(messageErreur(err));
       setEnvoi(false);

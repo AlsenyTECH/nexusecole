@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Banknote, Ban, HeartPulse, Pencil, ReceiptText } from "lucide-react";
+import { ArrowLeft, Banknote, Ban, CalendarRange, HeartPulse, Pencil, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Champ, Choix, Indicateur, Liste, Pastille, Section } from "@/components/design";
 import { Encaissement } from "@/components/Encaissement";
@@ -116,6 +116,7 @@ function Finances({ inscription }: { inscription: number }) {
     queryFn: async () => (await api<Page<Paiement>>(`/api/paiements?inscription=${inscription}`)).results,
   });
   const [aAnnuler, setAAnnuler] = useState<Paiement | null>(null);
+  const [etaler, setEtaler] = useState(false);
   const aujourdhui = new Date().toLocaleDateString("sv-SE");
 
   return (
@@ -127,7 +128,8 @@ function Finances({ inscription }: { inscription: number }) {
         <Indicateur icone={Ban} valeur={fcfa(s?.en_retard)} libelle="en retard" ton="rose" />
       </div>
 
-      <Section titre="Échéances">
+      <Section titre="Échéances" action={peut("frais.parametrer") && s && s.reste > 0
+        ? <Button size="sm" variant="outline" onClick={() => setEtaler(true)}><CalendarRange /> Réétaler le reste dû</Button> : undefined}>
         <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-carte">
           <Table>
             <TableHeader><TableRow><TableHead>Libellé</TableHead><TableHead>Avant le</TableHead><TableHead className="text-right">Montant</TableHead><TableHead className="text-right">Reste</TableHead><TableHead>État</TableHead></TableRow></TableHeader>
@@ -151,6 +153,8 @@ function Finances({ inscription }: { inscription: number }) {
           {s && !s.echeances.length ? <p className="p-4 text-sm text-muted-foreground">Aucune échéance : la grille des frais était vide au moment de l'inscription.</p> : null}
         </div>
       </Section>
+
+      {etaler && s && <Echeancier inscription={inscription} reste={s.reste} fermer={() => setEtaler(false)} />}
 
       <Section titre="Paiements">
         {paiements?.length ? (
@@ -287,6 +291,70 @@ function ModifierEleve({ eleve, fermer }: { eleve: Eleve | null; fermer: () => v
             <Button type="submit">Enregistrer</Button>
           </DialogFooter>
         </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type Plan = { libelle: string; montant: number; date_limite: string };
+
+/** Échéancier souple : le reste dû est réparti en N nouvelles échéances (somme conservée, action journalisée). */
+function Echeancier({ inscription, reste, fermer }: { inscription: number; reste: number; fermer: () => void }) {
+  const rafraichir = useRafraichir();
+  const dansUnMois = new Date(Date.now() + 30 * 864e5).toLocaleDateString("sv-SE");
+  const [nombre, setNombre] = useState("3");
+  const [intervalle, setIntervalle] = useState("1");
+  const [premiere, setPremiere] = useState(dansUnMois);
+  const corps = { nombre: Number(nombre), intervalle_mois: Number(intervalle), premiere_date: premiere };
+  const { data: apercu, error } = useQuery({
+    queryKey: ["echeancier", inscription, corps],
+    queryFn: () => post<{ total: number; plan: Plan[] }>(`/api/inscriptions/${inscription}/echeancier`, { ...corps, apercu: true }),
+    enabled: Number(nombre) > 0 && !!premiere,
+    retry: false,
+  });
+  const [envoi, setEnvoi] = useState(false);
+
+  async function valider() {
+    setEnvoi(true);
+    try {
+      await post(`/api/inscriptions/${inscription}/echeancier`, corps);
+      toast.success("Nouvel échéancier enregistré");
+      rafraichir("situation", "impayes", "tableau-de-bord");
+      fermer();
+    } catch (e) {
+      toast.error(messageErreur(e));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && fermer()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Réétaler {fcfa(reste)}</DialogTitle>
+          <DialogDescription>Les échéances non payées sont remplacées ; ce qui a déjà été payé reste acquis.</DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-3 gap-3">
+          <Champ label="Échéances"><Input type="number" min={1} max={24} value={nombre} onChange={(e) => setNombre(e.target.value)} /></Champ>
+          <Champ label="Tous les"><Choix value={intervalle} onChange={(e) => setIntervalle(e.target.value)}>
+            {[1, 2, 3].map((m) => <option key={m} value={m}>{m} mois</option>)}
+          </Choix></Champ>
+          <Champ label="1re échéance"><Input type="date" value={premiere} onChange={(e) => setPremiere(e.target.value)} /></Champ>
+        </div>
+        {error ? <p className="text-sm text-destructive">{messageErreur(error)}</p> : (
+          <Liste>
+            {apercu?.plan.map((p) => (
+              <div key={p.libelle} className="flex justify-between px-3 py-2 text-sm">
+                <span>{p.libelle} · avant le {date(p.date_limite)}</span><span className="font-medium chiffres">{fcfa(p.montant)}</span>
+              </div>
+            ))}
+          </Liste>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={fermer}>Annuler</Button>
+          <Button onClick={valider} disabled={envoi || !apercu}>Enregistrer l'échéancier</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

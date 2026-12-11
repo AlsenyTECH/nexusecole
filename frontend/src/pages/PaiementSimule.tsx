@@ -21,7 +21,7 @@ export function PaiementSimule() {
   const [envoi, setEnvoi] = useState(false);
   const { data, isError } = useQuery({
     queryKey: ["simulateur", reference], retry: false,
-    queryFn: () => api<{ montant: number; operateur: string; statut: string; ecole: string; eleve: string }>(`/api/paiements-mobiles/simulateur/${reference}`),
+    queryFn: () => api<{ montant: number; operateur: string; statut: string; ecole: string; eleve: string; objet?: string }>(`/api/paiements-mobiles/simulateur/${reference}`),
   });
   const retour = params.get("retour") || "/";
 
@@ -29,7 +29,7 @@ export function PaiementSimule() {
     setEnvoi(true);
     try {
       const r = await post<{ statut: string }>(`/api/paiements-mobiles/simulateur/${reference}`, { succes });
-      toast[r.statut === "payee" ? "success" : "error"](r.statut === "payee" ? "Paiement confirmé : le porte-monnaie est rechargé." : "Paiement annulé.");
+      toast[r.statut === "payee" ? "success" : "error"](r.statut === "payee" ? "Paiement confirmé : le reçu a été émis." : "Paiement annulé.");
       naviguer(retour);
     } catch (e) {
       toast.error(messageErreur(e));
@@ -52,7 +52,7 @@ export function PaiementSimule() {
           </div>
           <div className="text-sm text-muted-foreground">Paiement à {data.ecole}</div>
           <div className="font-heading text-4xl font-semibold chiffres">{fcfa(data.montant)}</div>
-          <div className="text-sm text-muted-foreground">Recharge du porte-monnaie de {data.eleve}</div>
+          <div className="text-sm text-muted-foreground">{data.objet ?? `Recharge du porte-monnaie de ${data.eleve}`}</div>
           {data.statut === "en_attente" ? (
             <div className="grid gap-2">
               <Button disabled={envoi} onClick={() => repondre(true)} style={{ background: couleur }} className="text-white hover:opacity-90">Confirmer le paiement</Button>

@@ -66,6 +66,7 @@ TENANT_APPS = [
     "pedagogie",
     "carte",
     "activites",
+    "messagerie",
 ]
 
 INSTALLED_APPS = SHARED_APPS + [app for app in TENANT_APPS if app not in SHARED_APPS]

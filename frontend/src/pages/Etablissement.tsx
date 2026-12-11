@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Save } from "lucide-react";
+import { Copy, Save, Smartphone } from "lucide-react";
 import { toast } from "sonner";
-import { Champ, EnTete, Section, initialesEcole } from "@/components/design";
+import { Champ, EnTete, Pastille, Section, initialesEcole } from "@/components/design";
+import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, messageErreur, patch } from "@/lib/api";
@@ -61,6 +63,73 @@ export function Etablissement() {
           </div>
         </Section>
       </form>
+      <PaiementMobile />
     </div>
+  );
+}
+
+type EtatPaiement = { wave: { actif: boolean; cle_saisie: boolean; secret_saisi: boolean }; simulation: boolean; webhook_wave: string };
+
+/** Compte Wave Business de l'école : les parents paient en ligne, l'argent arrive directement sur ce compte. */
+function PaiementMobile() {
+  const { peut } = useAuth();
+  const client = useQueryClient();
+  const { data } = useQuery({ queryKey: ["paiement-mobile"], queryFn: () => api<EtatPaiement>("/api/paiements-mobiles/reglages"),
+    enabled: peut("frais.parametrer") });
+  const [cle, setCle] = useState("");
+  const [secret, setSecret] = useState("");
+  if (!data) return null;
+
+  async function enregistrer(d: Record<string, unknown>) {
+    try {
+      client.setQueryData(["paiement-mobile"], await patch<EtatPaiement>("/api/paiements-mobiles/reglages", d));
+      setCle("");
+      setSecret("");
+      toast.success("Paiement mobile mis à jour");
+    } catch (err) {
+      toast.error(messageErreur(err));
+    }
+  }
+
+  return (
+    <Section titre="Paiement en ligne (Wave)" action={data.wave.actif ? <Pastille ton="vert">Actif</Pastille>
+      : data.simulation ? <Pastille ton="or">Démonstration</Pastille> : <Pastille ton="gris">Inactif</Pastille>}>
+      <div className="grid gap-4 p-4 lg:grid-cols-2">
+        <div className="space-y-3 text-sm">
+          <p className="flex items-start gap-2"><Smartphone className="mt-0.5 size-4 shrink-0 text-primary" />
+            Les parents règlent les échéances depuis leur téléphone ; le reçu est émis et envoyé automatiquement à la confirmation de Wave.</p>
+          <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+            <li>Dans votre espace Wave Business : Développeurs → créez une clé d'API « Checkout ».</li>
+            <li>Ajoutez un webhook vers l'adresse ci-dessous et copiez son secret.</li>
+            <li>Collez la clé et le secret ici, puis activez.</li>
+          </ol>
+          <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 font-mono text-xs">
+            <span className="min-w-0 flex-1 truncate">{data.webhook_wave}</span>
+            <button type="button" aria-label="Copier l'adresse" onClick={() => { navigator.clipboard?.writeText(data.webhook_wave); toast.success("Adresse copiée"); }}>
+              <Copy className="size-4" />
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground">Orange Money et Free Money : importez le relevé dans Finances → Rapprochement, les paiements sont reconnus automatiquement.</p>
+        </div>
+        <div className="space-y-3">
+          <Champ label="Clé d'API Wave" aide={data.wave.cle_saisie ? "Enregistrée (chiffrée). Saisissez-en une nouvelle pour la remplacer." : undefined}>
+            <Input type="password" autoComplete="off" value={cle} onChange={(e) => setCle(e.target.value)} placeholder={data.wave.cle_saisie ? "••••••••" : "wave_sn_prod_…"} />
+          </Champ>
+          <Champ label="Secret du webhook" aide={data.wave.secret_saisi ? "Enregistré (chiffré)." : undefined}>
+            <Input type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={data.wave.secret_saisi ? "••••••••" : "wave_sn_WHS_…"} />
+          </Champ>
+          <div className="flex items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={data.wave.actif} disabled={!(data.wave.cle_saisie && data.wave.secret_saisi)}
+                onCheckedChange={(v) => enregistrer({ wave_actif: v })} /> Paiement Wave activé
+            </label>
+            <Button type="button" disabled={!cle && !secret}
+              onClick={() => enregistrer({ ...(cle && { wave_cle_api: cle }), ...(secret && { wave_secret_webhook: secret }) })}>
+              <Save /> Enregistrer les clés
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Section>
   );
 }

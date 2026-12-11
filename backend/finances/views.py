@@ -366,3 +366,58 @@ class RapportCaissesView(APIView):
             "porte_monnaie": {"solde_total": Portefeuille.objects.aggregate(t=Sum("solde"))["t"] or 0,
                               "recharges": [{"moyen": r["moyen"] or "especes", "montant": r["total"]} for r in recharges]},
         })
+
+
+# --------------------------------------------------------------------------- #
+# Rapprochement des relevés mobile money et échéancier souple
+# --------------------------------------------------------------------------- #
+class RapprochementView(APIView):
+    """
+    POST multipart {fichier} → propositions (rien n'est écrit) ;
+    POST JSON {moyen, lignes: [{ligne, inscription, montant, reference}]} → encaisse les lignes validées.
+    """
+
+    module_requis = Module.FRAIS
+    permission_classes = [AbonnementValide, ModuleActif, permission("frais.encaisser")]
+
+    def post(self, request):
+        from comptes.securite import journaliser
+        from scolarite.import_eleves import lire
+
+        from . import rapprochement
+        try:
+            if "fichier" in request.FILES:
+                return Response(rapprochement.analyser(lire(request.FILES["fichier"])))
+            lignes = request.data.get("lignes") or []
+            r = rapprochement.appliquer(lignes, moyen=request.data.get("moyen", "wave"), par=request.user)
+        except DjangoValidationError as e:
+            raise _erreur_metier(e)
+        if r["encaisses"]:
+            journaliser(request, "frais.rapprochement", objet=request.data.get("moyen", ""), paiements=len(r["encaisses"]))
+        return Response(r)
+
+
+class EcheancierView(APIView):
+    """POST {nombre, premiere_date, intervalle_mois, apercu} : réétale le reste dû d'une inscription."""
+
+    module_requis = Module.FRAIS
+    permission_classes = [AbonnementValide, ModuleActif, permission("frais.parametrer")]
+
+    def post(self, request, pk):
+        from comptes.securite import journaliser
+        inscription = get_object_or_404(Inscription.objects.select_related("eleve"), pk=pk)
+        try:
+            nombre = int(request.data.get("nombre", 3))
+            intervalle = int(request.data.get("intervalle_mois", 1))
+            premiere = date.fromisoformat(request.data.get("premiere_date") or "")
+        except (TypeError, ValueError):
+            raise ValidationError({"detail": "Nombre d'échéances ou date invalide."})
+        try:
+            if request.data.get("apercu"):
+                reste = services.situation(inscription)["reste"]
+                return Response({"total": reste, "plan": services.plan_echelonnement(reste, nombre, premiere, intervalle)})
+            total, nouvelles = services.reechelonner(inscription, nombre=nombre, premiere=premiere, intervalle_mois=intervalle)
+        except DjangoValidationError as e:
+            raise _erreur_metier(e)
+        journaliser(request, "frais.echeancier", objet=str(inscription.eleve), total=total, echeances=len(nouvelles))
+        return Response({"total": total, "echeances": EcheanceSerializer(nouvelles, many=True).data}, status=201)

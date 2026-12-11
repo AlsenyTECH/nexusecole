@@ -483,3 +483,30 @@ def remplir_planification(ecole):
             if r["ok"] and directeur:
                 planification.appliquer(periode, r["epreuves"], directeur)
         return True
+
+
+def remplir_messages(ecole):
+    """
+    Boîte d'envoi de démonstration (idempotent) : reçus des derniers paiements, relances des impayés
+    et un message d'absence, tels qu'ils partent automatiquement (ici en mode manuel : à envoyer via WhatsApp).
+    """
+    from finances.models import Paiement
+    from messagerie import services
+    from messagerie.models import Message
+    from pedagogie.models import Absence
+
+    with schema_context(ecole.schema_name):
+        if Message.objects.exists():
+            return False
+        for p in Paiement.objects.filter(annule=False).select_related("inscription__eleve", "inscription__classe")[:6]:
+            services.apres_paiement(p)
+        for a in Absence.objects.filter(justifiee=False).select_related("inscription__eleve", "inscription__classe")[:3]:
+            services.apres_absence(a)
+        from scolarite.models import Inscription
+        from finances.models import Echeance
+        from django.utils import timezone
+        en_retard = (Echeance.objects.filter(date_limite__lt=timezone.localdate()).avec_soldes().filter(reste__gt=0)
+                     .values_list("inscription", flat=True).distinct()[:4])
+        for insc in Inscription.objects.filter(pk__in=list(en_retard)).select_related("eleve", "classe"):
+            services.relance(insc)
+        return Message.objects.exists()

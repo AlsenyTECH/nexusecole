@@ -38,6 +38,8 @@ CATALOGUE = {
     "conseils.rouvrir": ("Pédagogie", "Rouvrir un conseil de classe tenu (annule les bulletins émis)"),
     "absences.saisir": ("Pédagogie", "Faire l'appel et saisir les absences"),
     "emploi_du_temps.gerer": ("Pédagogie", "Construire l'emploi du temps des classes"),
+    # Communication
+    "messages.envoyer": ("Communication", "Voir la boîte d'envoi WhatsApp/SMS et relancer les familles"),
     # Administration
     "utilisateurs.gerer": ("Administration", "Créer les comptes du personnel et des enseignants"),
     "roles.gerer": ("Administration", "Créer et modifier les rôles et leurs droits"),
@@ -51,10 +53,10 @@ ROLES_ORIGINE = {
     Role.DIRECTEUR: ("Directeur", "Tous les droits, y compris ceux ajoutés plus tard.", []),
     Role.SECRETAIRE: ("Secrétariat", "Dossiers des élèves, familles et inscriptions.", [
         "eleves.voir", "classes.toutes", "eleves.gerer", "responsables.gerer", "inscriptions.gerer", "frais.voir", "notes.voir",
-        "services.gerer", "cartes.gerer", "portefeuille.voir"]),
+        "services.gerer", "cartes.gerer", "portefeuille.voir", "messages.envoyer"]),
     Role.COMPTABLE: ("Comptable / Caissier", "Encaissements, reçus et impayés.", [
         "eleves.voir", "classes.toutes", "frais.voir", "frais.encaisser", "frais.rapports",
-        "services.gerer", "portefeuille.voir", "portefeuille.recharger", "ventes.encaisser"]),
+        "services.gerer", "portefeuille.voir", "portefeuille.recharger", "ventes.encaisser", "messages.envoyer"]),
     Role.ENSEIGNANT: ("Enseignant", "Ses classes : notes, appel, emploi du temps.", [
         "eleves.voir", "notes.voir", "notes.saisir", "absences.saisir"]),
     Role.SURVEILLANT: ("Surveillant", "Les classes qui lui sont affectées : appel, notes, contrôle des cartes.", [

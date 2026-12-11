@@ -378,9 +378,14 @@ class AppelView(APIView):
             if etat == "present":
                 Absence.objects.filter(inscription_id=insc, date=jour, creneau=creneau).delete()
             elif etat in bilan:
-                Absence.objects.update_or_create(inscription_id=insc, date=jour, creneau=creneau,
-                                                 defaults={"type": etat, "saisie_par": request.user})
+                absence, _ = Absence.objects.update_or_create(inscription_id=insc, date=jour, creneau=creneau,
+                                                              defaults={"type": etat, "saisie_par": request.user})
                 bilan[etat] += 1
+                if jour == date.today():  # parent prévenu le jour même (une seule fois par absence)
+                    from django.db import transaction as tx
+
+                    from messagerie.services import apres_absence
+                    tx.on_commit(lambda a=absence: apres_absence(a))
             else:
                 raise ValidationError({"detail": f"État inconnu : {etat}"})
         return Response(bilan)

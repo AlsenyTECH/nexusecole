@@ -96,7 +96,11 @@ class DemandeRecharge(models.Model):
         PAYEE = "payee", "Payée"
         ECHOUEE = "echouee", "Échouée ou annulée"
 
-    portefeuille = models.ForeignKey(Portefeuille, on_delete=models.PROTECT, related_name="demandes")
+    # Soit une recharge du porte-monnaie, soit le règlement d'une échéance de frais scolaires
+    portefeuille = models.ForeignKey(Portefeuille, null=True, blank=True, on_delete=models.PROTECT, related_name="demandes")
+    echeance = models.ForeignKey("finances.Echeance", null=True, blank=True, on_delete=models.PROTECT, related_name="demandes_mobiles")
+    paiement = models.OneToOneField("finances.Paiement", null=True, blank=True, on_delete=models.PROTECT, related_name="demande_mobile")
+    session_operateur = models.CharField(max_length=100, blank=True)
     montant = models.PositiveIntegerField()
     operateur = models.CharField(max_length=15)
     statut = models.CharField(max_length=10, choices=Statut.choices, default=Statut.EN_ATTENTE)
@@ -109,6 +113,19 @@ class DemandeRecharge(models.Model):
 
     class Meta:
         ordering = ["-cree_le"]
+
+
+class ReglagesPaiementMobile(models.Model):
+    """Compte marchand de l'école chez l'opérateur. Les clés sont chiffrées au repos et jamais renvoyées à l'écran."""
+
+    wave_cle_api = models.TextField(blank=True)
+    wave_secret_webhook = models.TextField(blank=True)
+    wave_actif = models.BooleanField(default=False)
+    modifie_le = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def actuels(cls):
+        return cls.objects.first() or cls.objects.create()
 
 
 class PointDeVente(models.Model):

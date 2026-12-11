@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, MessageCircle } from "lucide-react";
+import { CheckCircle2, MessageCircle, Send } from "lucide-react";
+import { toast } from "sonner";
 import { Avatar, Choix, EnTete, Liste, Pastille } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { api } from "@/lib/api";
+import { api, messageErreur, post } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { date, fcfa } from "@/lib/format";
 import { lienWhatsApp, useAnneeActive, useClasses } from "@/lib/requetes";
 
@@ -14,19 +16,44 @@ type Ligne = { inscription: number; eleve_id: number; eleve: string; classe: str
 export function Impayes() {
   const [classe, setClasse] = useState("");
   const { annee } = useAnneeActive();
+  const { peut } = useAuth();
+  const naviguer = useNavigate();
+  const [relance, setRelance] = useState(false);
   const { data: classes = [] } = useClasses(annee?.id);
   const { data } = useQuery({
     queryKey: ["impayes", classe],
     queryFn: () => api<{ total: number; eleves: Ligne[] }>(`/api/finances/impayes${classe ? `?classe=${classe}` : ""}`),
   });
 
+  /** Prépare (ou envoie, si WhatsApp Business est configuré) un message personnalisé à chaque famille. */
+  async function relancerTous() {
+    if (!data?.eleves.length) return;
+    setRelance(true);
+    try {
+      const r = await post<{ messages: number; ignores: number; mode: string }>("/api/messages/relances",
+        { inscriptions: data.eleves.map((l) => l.inscription) });
+      toast.success(`${r.messages} relance${r.messages > 1 ? "s" : ""} ${r.mode === "automatique" ? "envoyée(s)" : "prête(s) dans la boîte d'envoi"}`
+        + (r.ignores ? ` · ${r.ignores} sans téléphone ou déjà relancée(s) aujourd'hui` : ""),
+        { action: { label: "Voir", onClick: () => naviguer("/messages") } });
+    } catch (e) {
+      toast.error(messageErreur(e));
+    } finally {
+      setRelance(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <EnTete titre="Impayés" sousTitre={data ? `${fcfa(data.total)} échus et non réglés · ${data.eleves.length} élève${data.eleves.length > 1 ? "s" : ""}` : undefined}
-        actions={<Choix value={classe} onChange={(e) => setClasse(e.target.value)} className="w-52">
-          <option value="">Toutes les classes</option>
-          {classes.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
-        </Choix>} />
+        actions={<>
+          <Choix value={classe} onChange={(e) => setClasse(e.target.value)} className="w-52">
+            <option value="">Toutes les classes</option>
+            {classes.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+          </Choix>
+          {peut("messages.envoyer") && !!data?.eleves.length && (
+            <Button onClick={relancerTous} disabled={relance}><Send /> Relancer les {data.eleves.length} familles</Button>
+          )}
+        </>} />
       {data?.eleves.length ? (
         <Liste>
           {data.eleves.map((l) => {

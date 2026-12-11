@@ -143,6 +143,11 @@ def encaisser(inscription, *, montant, moyen, encaisse_par, reference="", observ
 
         debiter(inscription.eleve, montant, type_="frais", libelle=f"Frais scolaires – reçu {paiement.numero_recu}",
                 reference=paiement.numero_recu, par=encaisse_par, achat=False)
+    # Reçu envoyé au parent (WhatsApp / SMS) une fois le paiement validé en base
+    from django.db import transaction as tx
+
+    from messagerie.services import apres_paiement
+    tx.on_commit(lambda: apres_paiement(paiement))
     return paiement
 
 
@@ -173,3 +178,43 @@ def situation(inscription):
     paye = sum(e.paye for e in echeances)
     en_retard = sum(e.reste for e in echeances if e.date_limite < aujourd_hui)
     return {"total": total, "paye": paye, "reste": total - paye, "en_retard": en_retard, "echeances": echeances}
+
+
+# --------------------------------------------------------------------------- #
+# Échéancier souple
+# --------------------------------------------------------------------------- #
+def plan_echelonnement(total, nombre, premiere, intervalle_mois=1):
+    """Répartit `total` en `nombre` échéances (arrondies à 500 FCFA, l'écart sur la dernière)."""
+    if not 1 <= nombre <= 24:
+        raise ValidationError("Entre 1 et 24 échéances.")
+    if not 1 <= intervalle_mois <= 6:
+        raise ValidationError("Intervalle entre 1 et 6 mois.")
+    part = (total // nombre) // 500 * 500 or total // nombre
+    montants = [part] * (nombre - 1) + [total - part * (nombre - 1)]
+    return [{"libelle": f"Échéancier {i + 1}/{nombre}", "montant": m, "date_limite": ajouter_mois(premiere, i * intervalle_mois)}
+            for i, m in enumerate(montants) if m > 0]
+
+
+@transaction.atomic
+def reechelonner(inscription, *, nombre, premiere, intervalle_mois=1):
+    """
+    Réétale tout ce qui reste dû en `nombre` nouvelles échéances. La somme due est conservée au franc près ;
+    les parts déjà payées restent acquises (l'échéance partiellement payée est ramenée à ce qui a été payé).
+    """
+    from carte.models import DemandeRecharge
+
+    ids = list(Echeance.objects.select_for_update().filter(inscription=inscription).values_list("id", flat=True))
+    ouvertes = [e for e in Echeance.objects.filter(id__in=ids).avec_soldes() if e.reste > 0]
+    if not ouvertes:
+        raise ValidationError("Rien à réétaler : tout est payé.")
+    if DemandeRecharge.objects.filter(echeance__in=ouvertes, statut=DemandeRecharge.Statut.EN_ATTENTE).exists():
+        raise ValidationError("Un paiement en ligne est en cours sur une de ces échéances : réessayez plus tard.")
+    total = sum(e.reste for e in ouvertes)
+    plan = plan_echelonnement(total, nombre, premiere, intervalle_mois)
+    for e in ouvertes:
+        if e.paye == 0 and not e.imputations.exists() and not e.demandes_mobiles.exists():
+            e.delete()
+        else:
+            Echeance.objects.filter(pk=e.pk).update(montant=e.paye)
+    nouvelles = [Echeance.objects.create(inscription=inscription, frais=None, **p) for p in plan]
+    return total, nouvelles
