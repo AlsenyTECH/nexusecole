@@ -36,6 +36,13 @@ https:// {
 		file_server
 	}
 
+	# Service worker : toujours revalidé, pour qu'une mise à jour soit prise aussitôt
+	handle /sw.js {
+		root * /srv
+		header Cache-Control "no-cache"
+		file_server
+	}
+
 	# Application monopage : toute autre adresse renvoie index.html (jamais mis en cache)
 	handle {
 		root * /srv

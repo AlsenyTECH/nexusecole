@@ -64,7 +64,7 @@ async function rafraichir(): Promise<boolean> {
     body: JSON.stringify({ refresh: jetons.refresh }),
   });
   if (!r.ok) {
-    sauver(null);
+    oublierJetons();
     window.dispatchEvent(new Event("nexus:deconnecte"));
     return false;
   }
@@ -73,11 +73,41 @@ async function rafraichir(): Promise<boolean> {
   return true;
 }
 
+/* ---- Lecture hors ligne ----
+ * Les écrans du quotidien (appel, notes, classes) gardent leur dernière réponse dans l'onglet
+ * (sessionStorage, effacé à la fermeture ou à la déconnexion, comme les jetons) : si le réseau tombe,
+ * on affiche ce dernier état au lieu d'une page d'erreur. */
+const CACHE = `nexus.cache.${espace.code ?? "hote"}`;
+const A_GARDER = [/^\/api\/moi$/, /^\/api\/ecole\/config$/, /^\/api\/annees$/, /^\/api\/classes\?/, /^\/api\/periodes\?/,
+  /^\/api\/cours\/mes-cours$/, /^\/api\/appel\?/, /^\/api\/evaluations/, /^\/api\/emploi-du-temps/];
+const lireCache = (): Record<string, unknown> => {
+  try { return JSON.parse(sessionStorage.getItem(CACHE) || "{}"); } catch { return {}; }
+};
+function garder(chemin: string, donnees: unknown) {
+  if (!A_GARDER.some((m) => m.test(chemin))) return;
+  try {
+    const c = lireCache();
+    c[chemin] = donnees;
+    sessionStorage.setItem(CACHE, JSON.stringify(c));
+  } catch { /* quota dépassé : tant pis, on reste en ligne */ }
+}
+/** Panne réseau (et non refus du serveur) : fetch rejette avec une TypeError. */
+export const estPanneReseau = (e: unknown) => e instanceof TypeError || (typeof navigator !== "undefined" && navigator.onLine === false && !(e instanceof ErreurApi));
+
 export async function api<T = unknown>(chemin: string, init: RequestInit = {}): Promise<T> {
-  let r = await brut(chemin, init);
+  const lecture = !init.method || init.method === "GET";
+  let r: Response;
+  try {
+    r = await brut(chemin, init);
+  } catch (e) {
+    const c = lecture ? lireCache() : {};
+    if (chemin in c) return c[chemin] as T;
+    throw e instanceof TypeError ? new TypeError("Pas de connexion internet. Réessayez quand le réseau revient.") : e;
+  }
   if (r.status === 401 && jetons && (await rafraichir())) r = await brut(chemin, init);
   const donnees = r.status === 204 ? null : await r.json().catch(() => null);
   if (!r.ok) throw new ErreurApi(r.status, donnees);
+  if (lecture) garder(chemin, donnees);
   return donnees as T;
 }
 
@@ -124,7 +154,10 @@ export async function telecharger(chemin: string, nom: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export const oublierJetons = () => sauver(null);
+export const oublierJetons = () => {
+  sauver(null);
+  try { sessionStorage.removeItem(CACHE); } catch { /* rien */ }
+};
 export const aDesJetons = () => jetons !== null;
 
 /** Liste paginée de DRF. */

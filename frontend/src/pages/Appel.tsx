@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { api, messageErreur, patch, post, type Page } from "@/lib/api";
+import { api, messageErreur, patch, type Page } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { aujourdhui, date } from "@/lib/format";
 import { useAnneeActive, useClasses, useRafraichir } from "@/lib/requetes";
+import { envoyerOuGarder } from "@/lib/horsLigne";
 import type { Cours } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,7 @@ const ETATS: [Etat, string, string][] = [
 ];
 
 export function Appel() {
-  const { peut } = useAuth();
+  const { peut, moi } = useAuth();
   const rafraichir = useRafraichir();
   const { annee } = useAnneeActive();
   const { data: toutes = [] } = useClasses(annee?.id);
@@ -52,9 +53,15 @@ export function Appel() {
   async function enregistrer() {
     setEnvoi(true);
     try {
-      const r = await post<{ absence: number; retard: number }>("/api/appel", {
-        classe, date: jour, creneau, eleves: Object.entries(etats).map(([inscription, etat]) => ({ inscription: Number(inscription), etat })),
-      });
+      const eleves = Object.entries(etats).map(([inscription, etat]) => ({ inscription: Number(inscription), etat }));
+      const nomClasse = classes.find((c) => c.id === classe)?.nom ?? "";
+      const r = await envoyerOuGarder<{ absence: number; retard: number }>("/api/appel", { classe, date: jour, creneau, eleves },
+        `Appel ${nomClasse} du ${jour.split("-").reverse().join("/")} (${creneau === "matin" ? "matin" : "après-midi"})`,
+        moi!.id, `appel-${classe}-${jour}-${creneau}`);
+      if (!r) {
+        toast.info("Pas de réseau : l'appel est gardé sur ce téléphone et partira tout seul au retour de la connexion.");
+        return; // la saisie reste affichée telle que tapée
+      }
       toast.success(`Appel enregistré : ${r.absence} absent(s), ${r.retard} retard(s)`);
       rafraichir("appel", "absences", "resultats");
       setChoix({});

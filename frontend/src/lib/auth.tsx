@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { aDesJetons, api, oublierJetons, seConnecter } from "./api";
+import { aDesJetons, api, estPanneReseau, oublierJetons, seConnecter } from "./api";
 import type { Moi } from "./types";
 
 type Auth = {
@@ -25,8 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setChargement(true);
     try {
       setMoi(await api<Moi>("/api/moi"));
-    } catch {
-      oublierJetons();
+    } catch (e) {
+      // Panne réseau sans état gardé : on garde la session, l'utilisateur réessaiera ; refus du serveur : déconnexion.
+      if (!estPanneReseau(e)) oublierJetons();
       setMoi(null);
     } finally {
       setChargement(false);

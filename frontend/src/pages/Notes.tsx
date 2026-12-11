@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PlanifierEvaluation } from "@/components/PlanifierEvaluation";
 import { NotesParPhoto, useEtatIA } from "@/components/ia";
+import { envoyerOuGarder } from "@/lib/horsLigne";
+import { useAuth } from "@/lib/auth";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { api, messageErreur, post, type Page } from "@/lib/api";
@@ -121,6 +123,7 @@ type Saisie = { valeur: string; absent: boolean };
 type DonneesSaisie = { evaluation: Evaluation; peut_saisir: boolean; peut_valider: boolean; eleves: LigneNote[] };
 
 function SaisieNotes({ evaluation, retour }: { evaluation: number; retour: () => void }) {
+  const { moi } = useAuth();
   const rafraichir = useRafraichir();
   const client = useQueryClient();
   const { data } = useQuery({ queryKey: ["notes", evaluation], queryFn: () => api<DonneesSaisie>(`/api/evaluations/${evaluation}/notes`) });
@@ -148,9 +151,13 @@ function SaisieNotes({ evaluation, retour }: { evaluation: number; retour: () =>
   async function enregistrer() {
     setEnvoi(true);
     try {
-      const r = await post<{ modifiees: number }>(`/api/evaluations/${evaluation}/notes`, {
+      const r = await envoyerOuGarder<{ modifiees: number }>(`/api/evaluations/${evaluation}/notes`, {
         notes: modifiees.map((e) => ({ inscription: e.inscription, valeur: saisies[e.inscription].valeur || null, absent: saisies[e.inscription].absent })),
-      });
+      }, `${modifiees.length} note(s) : ${data!.evaluation.titre}`, moi!.id);
+      if (!r) {
+        toast.info("Pas de réseau : les notes sont gardées sur cet appareil et partiront au retour de la connexion.");
+        return; // la saisie reste affichée telle que tapée
+      }
       toast.success(`${r.modifiees} note${r.modifiees > 1 ? "s" : ""} enregistrée${r.modifiees > 1 ? "s" : ""}`);
       await client.invalidateQueries({ queryKey: ["notes", evaluation] });
       setModifs({});

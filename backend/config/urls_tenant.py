@@ -55,6 +55,7 @@ router.register("bulletins", BulletinViewSet)
 from comptes.securite_views import (DeuxFacteursView, JournalActionsView, LienReinitialisationView,  # noqa: E402
                                     MotDePasseOublieView, ReinitialiserView)
 from scolarite.export import ExportDonneesView
+from scolarite.ministere import ExportMinistereView
 from scolarite.import_eleves import ImportElevesView, ModeleImportView  # noqa: E402
 from scolarite.demarrage import DemarrageView, IdentiteEcoleView  # noqa: E402
 from ia.views import (AppreciationsView, AssistantView, DecrochageView, EtatIAView, NotesPhotoView,  # noqa: E402
@@ -71,6 +72,7 @@ urlpatterns = [
     path("api/comptes/<int:pk>/lien-reinitialisation", LienReinitialisationView.as_view()),
     path("api/journal-actions", JournalActionsView.as_view()),
     path("api/ecole/export", ExportDonneesView.as_view()),
+    path("api/exports/ministere", ExportMinistereView.as_view()),
     path("api/eleves/import", ImportElevesView.as_view()),
     path("api/ecole/demarrage", DemarrageView.as_view()),
     path("api/messages", MessagesView.as_view()),

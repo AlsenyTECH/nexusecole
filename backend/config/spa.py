@@ -33,6 +33,8 @@ class InterfaceMiddleware:
         if reponse is None:
             reponse = serve(request, "index.html", document_root=str(self.racine))
             reponse["Cache-Control"] = "no-cache"
+        elif chemin in ("sw.js", "manifest.webmanifest"):
+            reponse["Cache-Control"] = "no-cache"  # une nouvelle version de l'application doit être vue aussitôt
         elif chemin.startswith("assets/"):
             reponse["Cache-Control"] = "public, max-age=31536000, immutable"
         return reponse

@@ -15,6 +15,11 @@ import "./index.css";
 appliquerMode(modeEnregistre());
 window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener("change", () => appliquerMode(modeEnregistre()));
 
+// Application installable et ouvrable sans réseau (production uniquement : en dev, Vite recharge à chaud).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => undefined));
+}
+
 const client = new QueryClient({
   defaultOptions: {
     queries: {

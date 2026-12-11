@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenC
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
+import { HorsLigne } from "@/components/HorsLigne";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { appliquerCouleurs } from "@/lib/couleurs";
@@ -38,6 +39,7 @@ import { Personnel } from "@/pages/Personnel";
 import { Recu } from "@/pages/Recu";
 import { Resultats } from "@/pages/Resultats";
 import { Appreciations } from "@/pages/Appreciations";
+import { ExportMinistere } from "@/pages/ExportMinistere";
 import { Roles } from "@/pages/Roles";
 import { ImportEleves } from "@/pages/ImportEleves";
 import { Etablissement } from "@/pages/Etablissement";
@@ -114,6 +116,7 @@ export function EcoleApp() {
         { vers: "/classes", libelle: "Classes et années", icone: Layers, visible: peut("eleves.voir") },
         { vers: "/fin-annee", libelle: "Fin d'année et réinscriptions", icone: Repeat, visible: peut("notes.valider") || peut("inscriptions.gerer") },
         { vers: "/cartes", libelle: "Cartes scolaires", icone: CreditCard, visible: carte && peut("cartes.gerer") },
+        { vers: "/ministere", libelle: "Remontées ministère", icone: Landmark, visible: peut("eleves.gerer") },
         { vers: "/activites", libelle: "Activités", icone: PartyPopper, visible: activites && peut("activites.gerer") },
       ],
     },
@@ -171,7 +174,7 @@ export function EcoleApp() {
             marque={{ nom: config.nom, sousTitre: config.ville || "Espace établissement", logo: config.logo_url || undefined }}
             utilisateur={{ prenom: moi.prenom, nom: moi.nom || moi.email, detail: moi.role_nom || ROLES[moi.role] || moi.role }}
             deconnecter={deconnecter}
-            bandeau={<>{lectureSeule}<AlerteAnnee /></>}
+            bandeau={<><HorsLigne />{lectureSeule}<AlerteAnnee /></>}
           />
         }
       >
@@ -190,6 +193,7 @@ export function EcoleApp() {
         <Route path="evaluations/compositions" element={<PlanificateurCompositions />} />
         <Route path="resultats" element={<Resultats />} />
         <Route path="resultats/appreciations" element={<Appreciations />} />
+        <Route path="ministere" element={<ExportMinistere />} />
         <Route path="cours" element={<Cours />} />
         <Route path="emploi-du-temps" element={<EmploiDuTemps />} />
         <Route path="emploi-du-temps/generateur" element={<GenerateurEDT />} />
