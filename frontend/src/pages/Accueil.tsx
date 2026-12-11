@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Banknote, CalendarRange, ClipboardList, GraduationCap, Layers, Plus, UserCheck, Wallet } from "lucide-react";
 import { Bandeau, Indicateur, Liste, Pastille, Section } from "@/components/design";
 import { Button } from "@/components/ui/button";
+import { Demarrage } from "@/components/Demarrage";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ouvrirDocument } from "@/lib/utils";
 import { api } from "@/lib/api";
@@ -51,6 +52,8 @@ export function Accueil({ config }: { config: Config }) {
           <Button asChild size="sm" className="border border-white/25 bg-white/10 text-white hover:bg-white/20"><Link to="/eleves?nouveau=1"><Plus /> Nouvel élève</Link></Button>
         ) : null}
       </Bandeau>
+
+      {peut("scolarite.parametrer") && t?.annee ? <Demarrage /> : null}
 
       {t && !t.annee && peut("scolarite.parametrer") ? (
         <Link to="/classes" className="group flex items-center gap-4 rounded-xl border border-or/40 bg-or-soft p-4 transition-colors hover:border-or">

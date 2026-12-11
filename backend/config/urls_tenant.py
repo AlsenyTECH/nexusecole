@@ -54,7 +54,9 @@ router.register("bulletins", BulletinViewSet)
 
 from comptes.securite_views import (DeuxFacteursView, JournalActionsView, LienReinitialisationView,  # noqa: E402
                                     MotDePasseOublieView, ReinitialiserView)
-from scolarite.export import ExportDonneesView  # noqa: E402
+from scolarite.export import ExportDonneesView
+from scolarite.import_eleves import ImportElevesView, ModeleImportView  # noqa: E402
+from scolarite.demarrage import DemarrageView, IdentiteEcoleView  # noqa: E402
 
 urlpatterns = [
     path("api/sante", lambda r: JsonResponse({"ok": True})),
@@ -66,6 +68,10 @@ urlpatterns = [
     path("api/comptes/<int:pk>/lien-reinitialisation", LienReinitialisationView.as_view()),
     path("api/journal-actions", JournalActionsView.as_view()),
     path("api/ecole/export", ExportDonneesView.as_view()),
+    path("api/eleves/import", ImportElevesView.as_view()),
+    path("api/ecole/demarrage", DemarrageView.as_view()),
+    path("api/ecole/identite", IdentiteEcoleView.as_view()),
+    path("api/eleves/import/modele", ModeleImportView.as_view()),
     path("api/auth/rafraichir", RafraichissementView.as_view()),
     path("api/moi", MoiView.as_view()),
     path("api/tableau-de-bord", TableauDeBordView.as_view()),

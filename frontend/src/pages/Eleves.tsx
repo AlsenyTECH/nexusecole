@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, GraduationCap, Plus, Search } from "lucide-react";
+import { ChevronRight, FileSpreadsheet, GraduationCap, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Champ, Choix, EnTete, Liste, Pastille, Squelette } from "@/components/design";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,10 @@ export function Eleves() {
   return (
     <div className="space-y-6">
       <EnTete titre="Élèves" sousTitre={data ? `${data.count} élève${data.count > 1 ? "s" : ""}` : undefined}
-        actions={peut("eleves.gerer") ? <Button onClick={() => setParams({ nouveau: "1" })}><Plus /> Nouvel élève</Button> : null} />
+        actions={peut("eleves.gerer") ? <>
+          <Button variant="secondary" asChild><Link to="/eleves/import"><FileSpreadsheet /> Importer (Excel)</Link></Button>
+          <Button onClick={() => setParams({ nouveau: "1" })}><Plus /> Nouvel élève</Button>
+        </> : null} />
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">

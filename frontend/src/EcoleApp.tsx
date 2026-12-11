@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Banknote, BookOpen, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, KeyRound, Landmark, Layers, LockKeyhole, PartyPopper, Presentation, ReceiptText, Repeat, ScanLine, ShieldCheck, Sparkles, Store, UserCheck, UsersRound } from "lucide-react";
+import { AlertTriangle, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, KeyRound, Landmark, Layers, LockKeyhole, PartyPopper, Presentation, ReceiptText, Repeat, ScanLine, ShieldCheck, Sparkles, Store, UserCheck, UsersRound } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -38,6 +38,8 @@ import { Personnel } from "@/pages/Personnel";
 import { Recu } from "@/pages/Recu";
 import { Resultats } from "@/pages/Resultats";
 import { Roles } from "@/pages/Roles";
+import { ImportEleves } from "@/pages/ImportEleves";
+import { Etablissement } from "@/pages/Etablissement";
 import { CalendrierEvaluations } from "@/pages/CalendrierEvaluations";
 import { PlanificateurCompositions } from "@/pages/PlanificateurCompositions";
 import { Securite } from "@/pages/Securite";
@@ -133,6 +135,7 @@ export function EcoleApp() {
     {
       titre: "Réglages",
       liens: [
+        { vers: "/etablissement", libelle: "Établissement", icone: Building2, visible: peut("scolarite.parametrer") },
         { vers: "/enseignants", libelle: "Enseignants", icone: Presentation, visible: peut("utilisateurs.gerer") },
         { vers: "/personnel", libelle: "Personnel", icone: UsersRound, visible: peut("utilisateurs.gerer") },
         { vers: "/comptes", libelle: "Comptes et accès", icone: KeyRound, visible: peut("utilisateurs.gerer") },
@@ -171,7 +174,9 @@ export function EcoleApp() {
         <Route path="caisse" element={<Caisse />} />
         <Route path="impayes" element={<Impayes />} />
         <Route path="eleves" element={<Eleves />} />
+        <Route path="eleves/import" element={<ImportEleves />} />
         <Route path="eleves/:id" element={<EleveDetail />} />
+        <Route path="etablissement" element={<Etablissement />} />
         <Route path="classes" element={<Classes />} />
         <Route path="frais" element={<GrilleFrais />} />
         <Route path="notes" element={<Notes />} />

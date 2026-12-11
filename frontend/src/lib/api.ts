@@ -50,7 +50,7 @@ export const messageErreur = (e: unknown) => (e instanceof Error ? e.message : S
 
 async function brut(chemin: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   if (espace.code) headers.set("X-Ecole", espace.code);
   if (jetons) headers.set("Authorization", `Bearer ${jetons.access}`);
   return fetch(chemin, { ...init, headers });
@@ -92,6 +92,14 @@ const envoi = (methode: string) => <T = unknown>(chemin: string, corps?: unknown
   api<T>(chemin, { method: methode, body: corps === undefined ? undefined : JSON.stringify(corps) });
 
 export const post = envoi("POST");
+
+/** Envoi d'un fichier (multipart) avec des champs supplémentaires. */
+export function envoyerFichier<T = unknown>(chemin: string, fichier: File, champs: Record<string, string> = {}) {
+  const corps = new FormData();
+  corps.append("fichier", fichier);
+  Object.entries(champs).forEach(([k, v]) => corps.append(k, v));
+  return api<T>(chemin, { method: "POST", body: corps });
+}
 export const patch = envoi("PATCH");
 export const supprimer = envoi("DELETE");
 export const remplacer = envoi("PUT");
