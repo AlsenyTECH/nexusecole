@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { LayoutGrid, LogOut, Moon, Search, Sun, UserCog, type LucideIcon } from "lucide-react";
+import { ChevronDown, LayoutGrid, LogOut, Moon, Search, Sun, UserCog, type LucideIcon } from "lucide-react";
 import { Recherche, useRaccourciRecherche } from "@/components/Recherche";
 import { MonCompte } from "@/components/MonCompte";
 import { Avatar, initialesEcole } from "@/components/design";
@@ -8,7 +8,8 @@ import { choisirMode, useSombre } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 export type Lien = { vers: string; libelle: string; icone: LucideIcon; visible?: boolean; /** Libellé de la barre du bas (téléphone). */ court?: string };
-export type Groupe = { titre: string; liens: Lien[] };
+/** Une section du menu (un service de l'établissement). Sans titre : liens affichés à plat, en tête. */
+export type Groupe = { titre: string; icone?: LucideIcon; liens: Lien[] };
 
 /**
  * Mise en page commune (école et console), reprise d'AP2A Impact :
@@ -40,6 +41,11 @@ export function Layout({ groupes, bas, marque, utilisateur, deconnecter, bandeau
   // Les 4 premiers écrans visibles pour ce rôle (barre du bas sur téléphone)
   const basLiens = (bas.map((v) => tous.find((l) => l.vers === v)).filter(Boolean) as Lien[]).slice(0, 4);
   const autres = tous.filter((l) => !basLiens.includes(l));
+  const correspond = (vers: string) => (vers === "/" ? pathname === "/" : pathname === vers || pathname.startsWith(`${vers}/`));
+  const groupeActif = visibles.find((g) => g.titre && g.liens.some((l) => correspond(l.vers)))?.titre ?? null;
+  // Une seule section ouverte à la fois : celle de l'écran affiché, ou celle qu'on vient de cliquer.
+  const [ouverte, setOuverte] = useState<string | null>(groupeActif);
+  useEffect(() => { if (groupeActif) setOuverte(groupeActif); }, [groupeActif]);
 
   const Logo = ({ petit }: { petit?: boolean }) =>
     marque.logo ? (
@@ -66,33 +72,47 @@ export function Layout({ groupes, bas, marque, utilisateur, deconnecter, bandeau
           <Search className="size-4" /> <span className="flex-1 text-left">Rechercher</span>
           <kbd className="rounded border border-sidebar-border px-1.5 text-[11px]">Ctrl K</kbd>
         </button>
-        <nav className="defilement-fin flex-1 space-y-6 overflow-y-auto px-3">
-          {visibles.map((g) => (
-            <div key={g.titre}>
-              <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted/80">{g.titre}</div>
-              <div className="space-y-0.5">
-                {g.liens.map(({ vers, libelle, icone: Icone }) => (
-                  <NavLink
-                    key={vers}
-                    to={vers}
-                    end={vers === "/"}
-                    className={({ isActive }) => cn(
-                      "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                      isActive ? "bg-sidebar-active text-white" : "text-sidebar-foreground/75 hover:bg-white/5 hover:text-white",
-                    )}
-                  >
-                    {({ isActive }) => (
-                      <>
-                        {isActive ? <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-marque" /> : null}
-                        <Icone className={cn("size-[18px]", isActive ? "text-marque" : "text-sidebar-muted group-hover:text-white")} />
-                        {libelle}
-                      </>
-                    )}
-                  </NavLink>
-                ))}
+        <nav className="defilement-fin flex-1 space-y-1 overflow-y-auto px-3" aria-label="Menu principal">
+          {visibles.map((g) => {
+            const lien = (l: Lien, retrait: boolean) => (
+              <NavLink key={l.vers} to={l.vers} end={l.vers === "/"}
+                className={({ isActive }) => cn(
+                  "group relative flex items-center gap-3 rounded-lg py-2 pr-3 text-sm font-medium transition-colors",
+                  retrait ? "pl-10" : "pl-3",
+                  isActive ? "bg-sidebar-active text-white" : "text-sidebar-foreground/75 hover:bg-white/5 hover:text-white",
+                )}>
+                {({ isActive }) => (
+                  <>
+                    {isActive ? <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-marque" /> : null}
+                    {retrait ? null : <l.icone className={cn("size-[18px]", isActive ? "text-marque" : "text-sidebar-muted group-hover:text-white")} />}
+                    {l.libelle}
+                  </>
+                )}
+              </NavLink>
+            );
+            if (!g.titre) return <div key="tete" className="space-y-0.5">{g.liens.map((l) => lien(l, false))}</div>;
+            const ouvert = ouverte === g.titre;
+            const Icone = g.icone ?? g.liens[0].icone;
+            return (
+              <div key={g.titre}>
+                <button onClick={() => setOuverte(ouvert ? null : g.titre)} aria-expanded={ouvert}
+                  className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/5",
+                    groupeActif === g.titre ? "text-white" : "text-sidebar-foreground/85")}>
+                  <Icone className={cn("size-[18px]", groupeActif === g.titre ? "text-marque" : "text-sidebar-muted")} />
+                  <span className="flex-1 text-left">{g.titre}</span>
+                  {!ouvert && groupeActif === g.titre ? <span className="size-1.5 rounded-full bg-marque" /> : null}
+                  <ChevronDown className={cn("size-4 text-sidebar-muted transition-transform", ouvert ? "rotate-180" : "")} />
+                </button>
+                <div className={cn("grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none", ouvert ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+                  <div className="overflow-hidden" inert={!ouvert}>
+                    <div className="relative space-y-0.5 pb-1 pt-0.5 before:absolute before:inset-y-1 before:left-[1.3rem] before:w-px before:bg-sidebar-border">
+                      {g.liens.map((l) => lien(l, true))}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
         <div className="m-3 flex items-center gap-1 rounded-xl bg-white/5 p-1.5">
           <div className="flex min-w-0 flex-1 items-center gap-3 p-1.5">

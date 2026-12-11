@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Gauge, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, KeyRound, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, Presentation, ReceiptText, Repeat, ScanLine, ShieldCheck, Sparkles, Store, UserCheck, UsersRound } from "lucide-react";
+import { AlertTriangle, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, Store, UserCheck, UsersRound } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -15,7 +15,6 @@ import { FamilleApp } from "@/famille/FamilleApp";
 import { Accueil } from "@/pages/Accueil";
 import { Activites } from "@/pages/Activites";
 import { Cartes } from "@/pages/Cartes";
-import { Comptes } from "@/pages/Comptes";
 import { FinAnnee } from "@/pages/FinAnnee";
 import { Controle } from "@/pages/Controle";
 import { ImpressionCartes } from "@/pages/ImpressionCartes";
@@ -31,17 +30,15 @@ import { EleveDetail } from "@/pages/EleveDetail";
 import { Eleves } from "@/pages/Eleves";
 import { EmploiDuTemps } from "@/pages/EmploiDuTemps";
 import { GenerateurEDT } from "@/pages/GenerateurEDT";
-import { Enseignants } from "@/pages/Enseignants";
 import { GrilleFrais } from "@/pages/GrilleFrais";
 import { Impayes } from "@/pages/Impayes";
 import { Notes } from "@/pages/Notes";
-import { Personnel } from "@/pages/Personnel";
 import { Recu } from "@/pages/Recu";
 import { Resultats } from "@/pages/Resultats";
 import { Appreciations } from "@/pages/Appreciations";
 import { ExportMinistere } from "@/pages/ExportMinistere";
 import { Pilotage } from "@/pages/Pilotage";
-import { Roles } from "@/pages/Roles";
+import { Equipe } from "@/pages/Equipe";
 import { ImportEleves } from "@/pages/ImportEleves";
 import { Etablissement } from "@/pages/Etablissement";
 import { CalendrierEvaluations } from "@/pages/CalendrierEvaluations";
@@ -98,60 +95,60 @@ export function EcoleApp() {
   const absences = config.modules.includes("absences");
   const carte = config.modules.includes("carte");
   const activites = config.modules.includes("activites");
+  // Menu organisé par service, comme dans un établissement : chacun ouvre la section de son travail.
   const groupes: Groupe[] = [
     {
-      titre: "Pilotage",
+      titre: "",
+      liens: [{ vers: "/", libelle: "Accueil", icone: Home }],
+    },
+    {
+      titre: "Direction", icone: Gauge,
       liens: [
-        { vers: "/", libelle: "Accueil", icone: Home },
-        { vers: "/caisse", libelle: "Caisse", icone: Banknote, visible: frais && peut("frais.encaisser") },
-        { vers: "/impayes", libelle: "Impayés", court: "Impayés", icone: AlertTriangle, visible: frais && peut("frais.rapports") },
-        { vers: "/pilotage", libelle: "Tableau du promoteur", court: "Pilotage", icone: Gauge, visible: peut("journal.voir") },
+        { vers: "/pilotage", libelle: "Tableau de bord", court: "Pilotage", icone: Gauge, visible: peut("journal.voir") },
+        { vers: "/equipe", libelle: "Équipe et comptes", icone: UsersRound, visible: peut("utilisateurs.gerer") || peut("roles.gerer") },
         { vers: "/messages", libelle: "Messages aux familles", icone: MessagesSquare, visible: peut("messages.envoyer") },
-        { vers: "/controle", libelle: "Contrôle des cartes", court: "Contrôle", icone: ScanLine, visible: carte && peut("acces.controler") },
-        { vers: "/vente", libelle: "Point de vente", court: "Vente", icone: Store, visible: carte && peut("ventes.encaisser") },
+        { vers: "/ministere", libelle: "Remontées au ministère", icone: Landmark, visible: peut("eleves.gerer") },
+        { vers: "/etablissement", libelle: "Établissement", icone: Building2, visible: peut("scolarite.parametrer") },
+        { vers: "/securite", libelle: "Sécurité et données", icone: LockKeyhole, visible: peut("journal.voir") || peut("donnees.exporter") },
       ],
     },
     {
-      titre: "Scolarité",
+      titre: "Scolarité", icone: GraduationCap,
       liens: [
         { vers: "/eleves", libelle: "Élèves", icone: GraduationCap, visible: peut("eleves.voir") },
         { vers: "/classes", libelle: "Classes et années", icone: Layers, visible: peut("eleves.voir") },
-        { vers: "/fin-annee", libelle: "Fin d'année et réinscriptions", icone: Repeat, visible: peut("notes.valider") || peut("inscriptions.gerer") },
+        { vers: "/fin-annee", libelle: "Passages et réinscriptions", icone: Repeat, visible: peut("notes.valider") || peut("inscriptions.gerer") },
         { vers: "/cartes", libelle: "Cartes scolaires", icone: CreditCard, visible: carte && peut("cartes.gerer") },
-        { vers: "/ministere", libelle: "Remontées ministère", icone: Landmark, visible: peut("eleves.gerer") },
         { vers: "/activites", libelle: "Activités", icone: PartyPopper, visible: activites && peut("activites.gerer") },
       ],
     },
     {
-      titre: "Pédagogie",
+      titre: "Études", icone: BookOpen,
       liens: [
-        { vers: "/notes", libelle: "Notes", icone: ClipboardList, visible: notes && (peut("notes.saisir") || peut("notes.saisir_toutes")) },
+        { vers: "/notes", libelle: "Saisie des notes", court: "Notes", icone: ClipboardList, visible: notes && (peut("notes.saisir") || peut("notes.saisir_toutes")) },
         { vers: "/evaluations", libelle: "Calendrier des évaluations", icone: CalendarCheck, visible: notes && peut("notes.voir") },
-        { vers: "/appel", libelle: "Appel", icone: UserCheck, visible: absences && peut("absences.saisir") },
-        { vers: "/emploi-du-temps", libelle: "Emploi du temps", icone: CalendarDays, visible: notes && peut("eleves.voir") },
-        { vers: "/emploi-du-temps/generateur", libelle: "Générer les emplois du temps", icone: Sparkles, visible: notes && peut("emploi_du_temps.gerer") },
         { vers: "/resultats", libelle: "Résultats et bulletins", icone: FileText, visible: notes && peut("notes.voir") },
-        { vers: "/cours", libelle: "Matières et cours", icone: BookOpenCheck, visible: notes && peut("scolarite.parametrer") },
+        { vers: "/emploi-du-temps", libelle: "Emplois du temps", icone: CalendarDays, visible: notes && peut("eleves.voir") },
+        { vers: "/cours", libelle: "Matières et professeurs", icone: BookOpenCheck, visible: notes && peut("scolarite.parametrer") },
       ],
     },
     {
-      titre: "Finances",
+      titre: "Vie scolaire", icone: UserCheck,
       liens: [
-        { vers: "/frais", libelle: "Frais et services", icone: ReceiptText, visible: frais && peut("frais.voir") },
-        { vers: "/recettes", libelle: "Recettes par caisse", icone: Landmark, visible: frais && peut("frais.rapports") },
+        { vers: "/appel", libelle: "Appel et absences", court: "Appel", icone: UserCheck, visible: absences && peut("absences.saisir") },
+        { vers: "/controle", libelle: "Contrôle à l'entrée", court: "Contrôle", icone: ScanLine, visible: carte && peut("acces.controler") },
+      ],
+    },
+    {
+      titre: "Finances", icone: Banknote,
+      liens: [
+        { vers: "/caisse", libelle: "Encaisser les frais", court: "Encaisser", icone: Banknote, visible: frais && peut("frais.encaisser") },
+        { vers: "/impayes", libelle: "Impayés et relances", court: "Impayés", icone: AlertTriangle, visible: frais && peut("frais.rapports") },
         { vers: "/rapprochement", libelle: "Rapprochement Wave / OM", icone: ArrowLeftRight, visible: frais && peut("frais.encaisser") },
-      ],
-    },
-    {
-      titre: "Réglages",
-      liens: [
-        { vers: "/etablissement", libelle: "Établissement", icone: Building2, visible: peut("scolarite.parametrer") },
-        { vers: "/enseignants", libelle: "Enseignants", icone: Presentation, visible: peut("utilisateurs.gerer") },
-        { vers: "/personnel", libelle: "Personnel", icone: UsersRound, visible: peut("utilisateurs.gerer") },
-        { vers: "/comptes", libelle: "Comptes et accès", icone: KeyRound, visible: peut("utilisateurs.gerer") },
-        { vers: "/roles", libelle: "Rôles et droits", icone: ShieldCheck, visible: peut("roles.gerer") },
-        { vers: "/caisses", libelle: "Caisses et points de vente", icone: Store, visible: carte && peut("ventes.parametrer") },
-        { vers: "/securite", libelle: "Sécurité et données", icone: LockKeyhole, visible: peut("journal.voir") || peut("donnees.exporter") },
+        { vers: "/recettes", libelle: "Recettes de la journée", icone: ReceiptText, visible: frais && peut("frais.rapports") },
+        { vers: "/frais", libelle: "Grille des frais", icone: Wallet, visible: frais && peut("frais.voir") },
+        { vers: "/vente", libelle: "Cantine et boutique", court: "Vente", icone: Store, visible: carte && peut("ventes.encaisser") },
+        { vers: "/caisses", libelle: "Caisses et guichets", icone: Store, visible: carte && peut("ventes.parametrer") },
       ],
     },
   ];
@@ -197,20 +194,21 @@ export function EcoleApp() {
         <Route path="resultats/appreciations" element={<Appreciations />} />
         <Route path="ministere" element={<ExportMinistere />} />
         <Route path="pilotage" element={<Pilotage />} />
+        <Route path="equipe" element={<Equipe />} />
         <Route path="cours" element={<Cours />} />
         <Route path="emploi-du-temps" element={<EmploiDuTemps />} />
         <Route path="emploi-du-temps/generateur" element={<GenerateurEDT />} />
-        <Route path="enseignants" element={<Enseignants />} />
+        <Route path="enseignants" element={<Navigate to="/equipe?onglet=enseignants" replace />} />
         <Route path="controle" element={<Controle />} />
         <Route path="fin-annee" element={<FinAnnee />} />
-        <Route path="comptes" element={<Comptes />} />
+        <Route path="comptes" element={<Navigate to="/equipe?onglet=comptes" replace />} />
         <Route path="vente" element={<PointVente />} />
         <Route path="cartes" element={<Cartes />} />
         <Route path="activites" element={<Activites />} />
         <Route path="caisses" element={<PointsDeVente />} />
         <Route path="recettes" element={<RapportCaisses />} />
-        <Route path="personnel" element={<Personnel />} />
-        <Route path="roles" element={<Roles />} />
+        <Route path="personnel" element={<Navigate to="/equipe?onglet=personnel" replace />} />
+        <Route path="roles" element={<Navigate to="/equipe?onglet=roles" replace />} />
         <Route path="securite" element={<Securite />} />
         <Route path="messages" element={<Messages />} />
         <Route path="rapprochement" element={<Rapprochement />} />
