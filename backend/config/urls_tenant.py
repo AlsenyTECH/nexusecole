@@ -52,10 +52,20 @@ router.register("evaluations", EvaluationViewSet)
 router.register("absences", AbsenceViewSet)
 router.register("bulletins", BulletinViewSet)
 
+from comptes.securite_views import (DeuxFacteursView, JournalActionsView, LienReinitialisationView,  # noqa: E402
+                                    MotDePasseOublieView, ReinitialiserView)
+from scolarite.export import ExportDonneesView  # noqa: E402
+
 urlpatterns = [
     path("api/sante", lambda r: JsonResponse({"ok": True})),
     path("api/ecole/config", ConfigEcoleView.as_view()),
     path("api/auth/connexion", ConnexionView.as_view()),
+    path("api/auth/mot-de-passe-oublie", MotDePasseOublieView.as_view()),
+    path("api/auth/reinitialiser", ReinitialiserView.as_view()),
+    path("api/moi/deux-facteurs", DeuxFacteursView.as_view()),
+    path("api/comptes/<int:pk>/lien-reinitialisation", LienReinitialisationView.as_view()),
+    path("api/journal-actions", JournalActionsView.as_view()),
+    path("api/ecole/export", ExportDonneesView.as_view()),
     path("api/auth/rafraichir", RafraichissementView.as_view()),
     path("api/moi", MoiView.as_view()),
     path("api/tableau-de-bord", TableauDeBordView.as_view()),

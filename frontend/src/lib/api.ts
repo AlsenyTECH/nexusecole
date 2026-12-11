@@ -96,9 +96,24 @@ export const patch = envoi("PATCH");
 export const supprimer = envoi("DELETE");
 export const remplacer = envoi("PUT");
 
-export async function seConnecter(email: string, password: string) {
+export async function seConnecter(email: string, password: string, code?: string) {
   sauver(null);
-  sauver(await post<Jetons>("/api/auth/connexion", { email: email.trim().toLowerCase(), password }));
+  sauver(await post<Jetons>("/api/auth/connexion", { email: email.trim().toLowerCase(), password, ...(code ? { code: code.trim() } : {}) }));
+}
+
+/** Code machine d'une erreur (ex. « code_2fa_requis »). */
+export const codeErreur = (e: unknown) =>
+  e instanceof ErreurApi && e.donnees && typeof e.donnees === "object" ? String((e.donnees as Record<string, unknown>).code ?? "") : "";
+
+/** Téléchargement authentifié d'un fichier (export ZIP…). */
+export async function telecharger(chemin: string, nom: string) {
+  let r = await brut(chemin);
+  if (r.status === 401 && jetons && (await rafraichir())) r = await brut(chemin);
+  if (!r.ok) throw new ErreurApi(r.status, await r.json().catch(() => null));
+  const url = URL.createObjectURL(await r.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: nom });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 export const oublierJetons = () => sauver(null);

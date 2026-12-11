@@ -6,7 +6,7 @@ import type { Moi } from "./types";
 type Auth = {
   moi: Moi | null;
   chargement: boolean;
-  connecter: (email: string, mdp: string) => Promise<void>;
+  connecter: (email: string, mdp: string, code?: string) => Promise<void>;
   deconnecter: () => void;
   /** Relit le compte connecté (après « Mon compte »). */
   recharger: () => Promise<void>;
@@ -46,8 +46,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("nexus:deconnecte", fin);
   }, [charger, client]);
 
-  const connecter = async (email: string, mdp: string) => {
-    await seConnecter(email, mdp);
+  const connecter = async (email: string, mdp: string, code?: string) => {
+    await seConnecter(email, mdp, code);
     await charger();
   };
 

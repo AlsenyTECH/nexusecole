@@ -12,6 +12,10 @@ python manage.py migrate_schemas --noinput
 if [ -n "${SUPERADMIN_EMAIL:-}" ] && [ -n "${SUPERADMIN_PASSWORD:-}" ]; then
   python manage.py init_plateforme --email "$SUPERADMIN_EMAIL"
 fi
+if [ -n "${REINITIALISER_EMAIL:-}" ] && [ -n "${REINITIALISER_MOT_DE_PASSE:-}" ]; then
+  # Accès perdu : à retirer de « Environment » dès la connexion rétablie
+  python manage.py reinitialiser_acces --email "$REINITIALISER_EMAIL" || echo "Réinitialisation impossible (voir ci-dessus)" >&2
+fi
 if [ "${DONNEES_DEMO:-false}" = "true" ]; then
   python manage.py demarrage_dev
 fi

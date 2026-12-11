@@ -41,6 +41,8 @@ CATALOGUE = {
     # Administration
     "utilisateurs.gerer": ("Administration", "Créer les comptes du personnel et des enseignants"),
     "roles.gerer": ("Administration", "Créer et modifier les rôles et leurs droits"),
+    "journal.voir": ("Administration", "Consulter le journal des actions sensibles (connexions, annulations, droits…)"),
+    "donnees.exporter": ("Administration", "Exporter toutes les données de l'école (sauvegarde, PLANETE)"),
 }
 PERMISSIONS = {code: libelle for code, (_, libelle) in CATALOGUE.items()}
 

@@ -150,6 +150,9 @@ class PaiementViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.C
             paiement = services.annuler_paiement(self.get_object(), motif=request.data.get("motif", ""), par=request.user)
         except DjangoValidationError as exc:
             raise _erreur_metier(exc)
+        from comptes.securite import journaliser
+        journaliser(request, "paiement.annule", objet=f"Reçu {paiement.numero_recu}" if hasattr(paiement, "numero_recu") else paiement.pk,
+                    montant=int(paiement.montant), motif=paiement.motif_annulation)
         return Response(self.get_serializer(paiement).data)
 
     @action(detail=True, methods=["get"])

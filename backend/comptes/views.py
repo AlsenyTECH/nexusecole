@@ -161,6 +161,13 @@ class RoleViewSet(viewsets.ModelViewSet):
         catalogue = [{"code": c, "groupe": g, "libelle": l} for c, (g, l) in CATALOGUE.items()]
         return Response({"permissions": catalogue, "roles": self.get_serializer(self.get_queryset(), many=True).data})
 
+    def perform_update(self, serializer):
+        avant = sorted(serializer.instance.permissions or [])
+        role = serializer.save()
+        from .securite import journaliser
+        journaliser(self.request, "role.modifie", objet=role.nom, ajoutees=sorted(set(role.permissions) - set(avant)),
+                    retirees=sorted(set(avant) - set(role.permissions)))
+
     def perform_destroy(self, role):
         if role.systeme:
             raise ValidationError({"detail": "Un rôle d'origine ne se supprime pas."})
@@ -343,4 +350,9 @@ class CompteViewSet(mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.Gen
         actif = serializer.validated_data.get("is_active")
         if actif is not None:
             verifier_geste_sur_compte(self.request.user, serializer.instance, bloquer=not actif)
-        serializer.save()
+        avant = (serializer.instance.is_active, serializer.instance.role_ecole_id)
+        compte = serializer.save()
+        if avant != (compte.is_active, compte.role_ecole_id):
+            from .securite import journaliser
+            journaliser(self.request, "compte.modifie", objet=compte.email, actif=compte.is_active,
+                        role=compte.role_ecole.nom if compte.role_ecole_id else compte.role)

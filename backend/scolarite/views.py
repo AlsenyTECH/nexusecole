@@ -347,6 +347,10 @@ class InscriptionViewSet(BaseEcoleViewSet):
         from finances.services import generer_echeances
 
         inscription = serializer.save()
+        if inscription.reduction_pct:
+            from comptes.securite import journaliser
+            journaliser(self.request, "inscription.reduction", objet=str(inscription.eleve),
+                        pourcentage=float(inscription.reduction_pct), motif=inscription.motif_reduction)
         # Mise à jour de la classe courante de l'élève (affichage rapide)
         Eleve.objects.filter(pk=inscription.eleve_id).update(classe=inscription.classe)
         if self.request.tenant.a_module(Module.FRAIS):

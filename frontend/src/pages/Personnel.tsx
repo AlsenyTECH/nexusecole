@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Trash2, UsersRound } from "lucide-react";
+import { Link2, Plus, Trash2, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Champ, Choix, EnTete, Liste, Pastille } from "@/components/design";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,18 @@ export function Personnel() {
     }
   }
 
+  async function lienReinit(c: Compte) {
+    const deuxFacteurs = confirm(`Générer un lien de réinitialisation du mot de passe pour ${c.prenom} ${c.nom} ?\n\nOK : générer le lien ET couper sa double authentification (téléphone perdu).\nAnnuler : ne rien faire.`);
+    if (!deuxFacteurs) return;
+    try {
+      const r = await post<{ lien: string }>(`/api/comptes/${c.id}/lien-reinitialisation`, { desactiver_2fa: true });
+      await navigator.clipboard?.writeText(r.lien).catch(() => undefined);
+      prompt("Lien copié (valable 24 h, une seule utilisation). Transmettez-le en main propre ou par WhatsApp :", r.lien);
+    } catch (e) {
+      toast.error(messageErreur(e));
+    }
+  }
+
   async function modifier(c: Compte, champs: Partial<Compte>) {
     try {
       await patch(`/api/personnel/${c.id}`, champs);
@@ -72,6 +84,7 @@ export function Personnel() {
               <label className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Switch checked={c.is_active} disabled={c.id === moi?.id} onCheckedChange={(v) => modifier(c, { is_active: v })} /> Actif
               </label>
+              {c.id !== moi?.id ? <Button size="icon" variant="ghost" title="Lien de réinitialisation du mot de passe" aria-label={`Lien de réinitialisation pour ${c.prenom} ${c.nom}`} onClick={() => lienReinit(c)}><Link2 /></Button> : null}
               {c.id !== moi?.id ? <Button size="icon" variant="ghost" aria-label={`Supprimer ${c.prenom} ${c.nom}`} onClick={() => retirer(c)}><Trash2 /></Button> : null}
             </div>
           ))}

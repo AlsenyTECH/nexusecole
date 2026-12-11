@@ -35,10 +35,29 @@ class ConnexionSerializer(TokenObtainPairSerializer):
 
         from .models import Utilisateur
 
-        u = Utilisateur.objects.filter(email=str(attrs.get(self.username_field, "")).lower(), is_active=False).first()
+        from .securite import journaliser, verifier_second_facteur
+
+        request = self.context.get("request")
+        identifiant = str(attrs.get(self.username_field, "")).lower()
+        u = Utilisateur.objects.filter(email=identifiant, is_active=False).first()
         if u and u.check_password(attrs.get("password", "")):
+            journaliser(request, "connexion.refusee_compte_bloque", utilisateur=u)
             raise AuthenticationFailed("Votre accès a été bloqué par l'établissement. Contactez la direction.", code="compte_bloque")
-        return super().validate(attrs)
+        try:
+            data = super().validate(attrs)
+        except AuthenticationFailed:
+            journaliser(request, "connexion.echec", identifiant=identifiant[:254], utilisateur=False)
+            raise
+        if self.user.totp_actif:
+            code = self.initial_data.get("code") if hasattr(self, "initial_data") else None
+            if not code:
+                raise AuthenticationFailed({"detail": "Saisissez le code à 6 chiffres de votre application d'authentification.",
+                                            "code": "code_2fa_requis"})
+            if not verifier_second_facteur(self.user, code):
+                journaliser(request, "connexion.echec_2fa", utilisateur=self.user)
+                raise AuthenticationFailed({"detail": "Code de vérification incorrect.", "code": "code_2fa_invalide"})
+        journaliser(request, "connexion.reussie", utilisateur=self.user)
+        return data
 
     @classmethod
     def get_token(cls, user):

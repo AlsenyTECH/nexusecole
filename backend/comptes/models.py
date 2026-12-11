@@ -55,6 +55,10 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)
+    # Double authentification (TOTP, RFC 6238) : secret chiffré au repos, codes de secours hachés
+    totp_secret = models.CharField(max_length=200, blank=True)
+    totp_actif = models.BooleanField(default=False)
+    codes_secours = models.JSONField(default=list, blank=True)
 
     objects = UtilisateurManager()
 
@@ -113,3 +117,18 @@ class RoleEcole(models.Model):
 
     def __str__(self):
         return self.nom
+
+
+class JournalAction(models.Model):
+    """Journal des actions sensibles (connexions, annulations, réductions, droits, exports…). Lecture seule."""
+
+    quand = models.DateTimeField(auto_now_add=True, db_index=True)
+    utilisateur = models.ForeignKey(Utilisateur, null=True, blank=True, on_delete=models.SET_NULL, related_name="actions")
+    identifiant = models.CharField(max_length=254, blank=True, help_text="Identifiant saisi (utile si le compte n'existe pas)")
+    action = models.CharField(max_length=60, db_index=True)
+    objet = models.CharField(max_length=200, blank=True)
+    details = models.JSONField(default=dict, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-quand"]
