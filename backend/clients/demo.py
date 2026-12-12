@@ -545,3 +545,191 @@ def remplir_ia(ecole):
         for insc, texte in textes.items():
             Appreciation.objects.create(inscription_id=insc, periode=periode, texte=texte, source=source)
         return True
+
+
+# --- Volume de démonstration : une école « pleine » pour tester listes, moyennes, impayés et tableaux de bord ---
+PRENOMS_F = ["Aïssatou", "Adama", "Astou", "Bineta", "Coumba", "Diarra", "Dieynaba", "Fatoumata", "Khadija", "Marème",
+             "Mame Diarra", "Maïmouna", "Ndèye Fatou", "Ndeye Astou", "Oumou", "Penda", "Ramatoulaye", "Rokhaya", "Safiétou",
+             "Sokhna", "Soda", "Yacine", "Yaye Fatou", "Nafissatou", "Arame", "Kiné", "Fama", "Aby", "Mbayang", "Thioro"]
+PRENOMS_M = ["Abdoulaye", "Alioune", "Amadou", "Assane", "Bamba", "Birame", "Cheikh Tidiane", "El Hadji", "Fallou", "Idrissa",
+             "Ismaïla", "Lamine", "Malick", "Mamadou Lamine", "Modou", "Mouhamed", "Ndiaga", "Omar", "Papa Malick", "Saliou",
+             "Serigne", "Souleymane", "Thierno", "Youssou", "Aliou", "Boubacar", "Daouda", "Elimane", "Matar", "Moustapha"]
+NOMS = ["Ba", "Badji", "Bâ", "Camara", "Cissé", "Coly", "Dème", "Diagne", "Diakhaté", "Diallo", "Diatta", "Dieng", "Diop",
+        "Diouf", "Faye", "Fall", "Gaye", "Gning", "Gueye", "Kâ", "Kane", "Lô", "Mané", "Mbaye", "Mbengue", "Ndao", "Ndiaye",
+        "Ndour", "Niang", "Sall", "Samb", "Sané", "Sarr", "Seck", "Sène", "Sow", "Sy", "Sylla", "Thiam", "Touré", "Wade"]
+QUARTIERS = ["Grand Yoff", "Parcelles Assainies", "Médina", "Liberté 6", "Sicap Baobab", "HLM Grand Médine", "Ouakam",
+             "Yoff", "Pikine", "Guédiawaye", "Point E", "Fass", "Colobane", "Mermoz", "Sacré-Cœur", "Keur Massar"]
+PROFESSIONS = ["Commerçant(e)", "Enseignant(e)", "Chauffeur", "Infirmier(ère)", "Fonctionnaire", "Couturier(ère)",
+               "Mécanicien", "Comptable", "Ménagère", "Maçon", "Agent de sécurité", "Pêcheur", "Banquier(ère)", "Gérant(e)"]
+EFFECTIFS = {"CM2": 28, "6e": 34, "5e": 32, "4e": 30, "3e": 31, "Seconde": 27, "Première": 24, "Terminale": 22}
+AGE = {"CM2": 11, "6e": 12, "5e": 13, "4e": 14, "3e": 15, "Seconde": 16, "Première": 17, "Terminale": 18}
+
+
+def _jours_ouvres(debut, fin):
+    j, sortie = debut, []
+    while j <= fin:
+        if j.weekday() < 5 and not (date(j.year, 12, 23) <= j or j <= date(j.year, 1, 2)):
+            sortie.append(j)
+        j += timedelta(days=1)
+    return sortie
+
+
+def _a(jour, heure, minute=0):
+    from datetime import datetime, time
+    return timezone.make_aware(datetime.combine(jour, time(heure, minute)))
+
+
+def remplir_volume(ecole):
+    """
+    Remplit toutes les classes (≈ 250 élèves de plus) avec familles, échéances, paiements étalés depuis la rentrée
+    (à jour, en retard, rien payé), notes des devoirs du 1er trimestre, absences et retards, passages au portail
+    et achats à la cantine. Idempotent : ne fait rien si l'école compte déjà 100 élèves.
+    """
+    import random
+    from unittest import mock
+
+    from django.db import transaction
+
+    from carte import services as cartes
+    from carte.models import Article, Mouvement, Passage, PointDeVente, Vente
+    from finances.models import Caisse, Echeance, Paiement
+    from finances.services import souscrire
+    from pedagogie import services
+    from pedagogie.models import Absence, Cours, Evaluation, Periode
+    from scolarite.models import LienResponsable, Responsable
+
+    with schema_context(ecole.schema_name):
+        annee = AnneeScolaire.objects.filter(active=True).first()
+        if not annee or Eleve.objects.count() >= 100 or not Cours.objects.exists():
+            return False
+        hasard = random.Random(1960)
+        auj = timezone.localdate()
+        maintenant = timezone.now()
+        directeur = Utilisateur.objects.filter(role=Role.DIRECTEUR).first()
+        caissier = Utilisateur.objects.filter(email="caisse@lycee-demo.sn").first() or directeur
+        surv = Utilisateur.objects.filter(email="surveillant@lycee-demo.sn").first() or directeur
+        an = annee.debut.year
+        numero = Eleve.objects.count() + 1
+        nouveaux = []
+
+        # Pas de reçu WhatsApp pour des centaines de paiements fictifs : la boîte d'envoi reste lisible
+        with transaction.atomic(), mock.patch("messagerie.services.apres_paiement"), \
+                mock.patch("messagerie.services.apres_absence"):
+            cantine = Frais.objects.filter(annee=annee, categorie="cantine").first()
+            transport = Frais.objects.filter(annee=annee, categorie="transport").first()
+            for classe in Classe.objects.filter(annee=annee).order_by("id"):
+                cible = EFFECTIFS.get(classe.niveau, 25)
+                for _ in range(max(0, cible - classe.inscriptions.count())):
+                    sexe = "F" if hasard.random() < 0.51 else "M"
+                    nom = hasard.choice(NOMS)
+                    eleve = Eleve.objects.create(
+                        matricule=f"{an}-{numero:03d}", prenom=hasard.choice(PRENOMS_F if sexe == "F" else PRENOMS_M), nom=nom,
+                        sexe=sexe, date_naissance=date(an - AGE.get(classe.niveau, 14) - hasard.choice((0, 0, 0, 1)),
+                                                       hasard.randint(1, 12), hasard.randint(1, 28)),
+                        lieu_naissance=hasard.choice(["Dakar", "Dakar", "Dakar", "Thiès", "Kaolack", "Saint-Louis", "Ziguinchor", "Touba"]),
+                        adresse=hasard.choice(QUARTIERS), date_entree=annee.debut if hasard.random() < 0.3 else None,
+                        telephone_parent=f"7{hasard.choice('7865')} {hasard.randint(100, 999)} {hasard.randint(10, 99)} {hasard.randint(10, 99)}",
+                        classe=classe)
+                    numero += 1
+                    lien = hasard.choice(["pere", "mere", "mere"])
+                    parent = Responsable.objects.create(
+                        prenom=hasard.choice(PRENOMS_M if lien == "pere" else PRENOMS_F),
+                        nom=nom if lien == "pere" else hasard.choice(NOMS), telephone=eleve.telephone_parent,
+                        profession=hasard.choice(PROFESSIONS), adresse=eleve.adresse)
+                    LienResponsable.objects.create(eleve=eleve, responsable=parent, lien=lien, contact_principal=True)
+                    reduction = hasard.random() < 0.06
+                    insc = Inscription.objects.create(eleve=eleve, classe=classe, reduction_pct=50 if reduction else 0,
+                                                      motif_reduction="Fratrie" if reduction else "")
+                    generer_echeances(insc)
+                    if cantine and hasard.random() < 0.35:
+                        souscrire(insc, cantine, par=directeur)
+                    if transport and hasard.random() < 0.2:
+                        souscrire(insc, transport, par=directeur)
+                    nouveaux.append(insc)
+
+            # Paiements : 55 % à jour, 30 % en retard d'un ou deux mois, 15 % n'ont rien versé
+            for insc in nouveaux:
+                profil = hasard.random()
+                if profil >= 0.85:
+                    continue
+                dues = list(Echeance.objects.filter(inscription=insc, date_limite__lte=auj).avec_soldes()
+                            .filter(reste__gt=0).order_by("date_limite", "id"))
+                if profil >= 0.55:
+                    dues = dues[:max(1, len(dues) - hasard.choice((1, 2, 3)))]
+                for e in dues:
+                    moyen = hasard.choice(["especes", "especes", "wave", "wave", "orange_money"])
+                    p = encaisser(insc, montant=e.reste, moyen=moyen, encaisse_par=caissier, echeances=[e.pk],
+                                  reference="" if moyen == "especes" else f"TX{hasard.randint(10**7, 10**8 - 1)}")
+                    jour = min(auj, max(annee.debut, e.date_limite - timedelta(days=hasard.randint(-4, 8))))
+                    Paiement.objects.filter(pk=p.pk).update(encaisse_le=min(maintenant, _a(jour, hasard.randint(8, 16), hasard.randint(0, 59))))
+
+            # Notes : deux devoirs passés du 1er trimestre dans chaque cours ; niveau propre à chaque élève
+            t1 = Periode.objects.filter(annee=annee, ordre=1).first()
+            niveau = {}
+            if t1:
+                dates = [d for d in (date(an, 10, 24), date(an, 11, 21)) if d <= auj]
+                for cours in Cours.objects.filter(classe__annee=annee).select_related("classe", "matiere", "enseignant"):
+                    inscs = list(Inscription.objects.filter(classe=cours.classe, statut=Inscription.Statut.ACTIVE))
+                    sur = cours.classe.bareme
+                    evals = list(Evaluation.objects.filter(cours=cours, periode=t1, date__lte=auj))
+                    for k, d in enumerate(dates[len(evals):] if len(evals) < len(dates) else [], start=len(evals) + 1):
+                        evals.append(Evaluation.objects.create(cours=cours, periode=t1, type="devoir", titre=f"Devoir n°{k}",
+                                                               date=d, sur=sur, creee_par=cours.enseignant or directeur))
+                    for ev in evals:
+                        deja = set(ev.notes.values_list("inscription_id", flat=True))
+                        saisies = []
+                        for i in inscs:
+                            if i.pk in deja:
+                                continue
+                            base = niveau.setdefault(i.pk, hasard.gauss(11.5, 2.8))
+                            if hasard.random() < 0.03:
+                                saisies.append({"inscription": i.pk, "absent": True})
+                                continue
+                            v = min(20, max(1.5, hasard.gauss(base, 2.6))) * ev.sur / 20
+                            saisies.append({"inscription": i.pk, "valeur": round(v * 4) / 4})
+                        if saisies:
+                            services.enregistrer_notes(ev, saisies, cours.enseignant or directeur)
+
+            # Absences et retards depuis la rentrée (quelques élèves très absents, la plupart presque jamais)
+            jours = _jours_ouvres(max(annee.debut, date(an, 10, 5)), auj - timedelta(days=1))
+            absences = []
+            for insc in nouveaux:
+                r = hasard.random()
+                n = 0 if r < 0.45 else hasard.randint(1, 3) if r < 0.85 else hasard.randint(4, 9)
+                for d in hasard.sample(jours, min(n, len(jours))):
+                    retard = hasard.random() < 0.3
+                    justifiee = not retard and hasard.random() < 0.4
+                    absences.append(Absence(inscription=insc, date=d, creneau=hasard.choice(["matin", "apres_midi"]),
+                                            type="retard" if retard else "absence", justifiee=justifiee,
+                                            motif=hasard.choice(["Maladie", "Événement familial", "Rendez-vous médical"]) if justifiee else "",
+                                            saisie_par=surv))
+            Absence.objects.bulk_create(absences, ignore_conflicts=True)
+
+            # Passages au portail sur les 5 derniers jours d'école
+            actifs = list(Inscription.objects.filter(annee=annee, statut=Inscription.Statut.ACTIVE).select_related("eleve"))
+            en_retard = set(Echeance.objects.filter(inscription__annee=annee, date_limite__lt=auj - timedelta(days=30))
+                            .avec_soldes().filter(reste__gt=0).values_list("inscription__eleve_id", flat=True))
+            for d in [j for j in _jours_ouvres(auj - timedelta(days=9), auj) if j.weekday() < 5][-5:]:
+                lot = []
+                for insc in actifs:
+                    if hasard.random() < 0.06:
+                        continue  # absent ce jour-là
+                    refuse = insc.eleve_id in en_retard and hasard.random() < 0.5
+                    lot.append(Passage(eleve=insc.eleve, lieu="Portail", autorise=not refuse, par=surv,
+                                       motifs=["Retard de paiement : plus d'un mois."] if refuse else []))
+                crees = Passage.objects.bulk_create(lot)
+                heure = _a(d, 7, 20) if d < auj else min(maintenant, _a(d, 7, 20))
+                Passage.objects.filter(pk__in=[p.pk for p in crees]).update(le=heure)
+
+            # Porte-monnaie : recharges et repas du midi aujourd'hui
+            pdv = PointDeVente.objects.filter(nom="Cantine").first()
+            repas = Article.objects.filter(point_de_vente=pdv, nom="Repas du midi").first() if pdv else None
+            for k, insc in enumerate(hasard.sample(nouveaux, min(60, len(nouveaux)))):
+                cartes.crediter(insc.eleve, hasard.choice([2_000, 5_000, 5_000, 10_000]), libelle="Recharge au guichet",
+                                par=caissier, moyen=hasard.choice(["especes", "wave", "orange_money"]))
+                if repas and k % 2 == 0:
+                    m = cartes.debiter(insc.eleve, repas.prix, type_=Mouvement.Type.ACHAT, libelle="Cantine : Repas du midi",
+                                       reference=f"pdv-{pdv.pk}", par=caissier, caisse=Caisse.de_l_ecole())
+                    Vente.objects.create(point_de_vente=pdv, eleve=insc.eleve, montant=-m.montant, mouvement=m, par=caissier,
+                                         lignes=[{"article": repas.pk, "nom": repas.nom, "prix": repas.prix, "quantite": 1}])
+        return True

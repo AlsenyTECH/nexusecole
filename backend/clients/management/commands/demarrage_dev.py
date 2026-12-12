@@ -51,6 +51,8 @@ class Command(BaseCommand):
             self.stdout.write("  Messages : reçus, absences et relances prêts dans la boîte d'envoi.")
         if demo.remplir_ia(ecole_demo):
             self.stdout.write("  Aide à la décision : alerte de décrochage et appréciations de la 6e A à relire.")
+        if demo.remplir_volume(ecole_demo):
+            self.stdout.write("  École pleine : ≈ 330 élèves, familles, paiements depuis la rentrée, notes, absences, portail.")
         self.stdout.write(self.style.SUCCESS(
             "\n  Console : http://admin.localhost:5173      (admin@nexusecole.sn)"
             "\n  École   : http://lycee-demo.localhost:5173 (directeur@lycee-demo.sn / Demo-Nexus-2026)"
