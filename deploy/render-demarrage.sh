@@ -17,6 +17,7 @@ if [ -n "${REINITIALISER_EMAIL:-}" ] && [ -n "${REINITIALISER_MOT_DE_PASSE:-}" ]
   python manage.py reinitialiser_acces --email "$REINITIALISER_EMAIL" || echo "Réinitialisation impossible (voir ci-dessus)" >&2
 fi
 if [ "${DONNEES_DEMO:-false}" = "true" ]; then
-  python manage.py demarrage_dev
+  # Données de démo : une erreur ici ne doit pas empêcher l'API de démarrer
+  python manage.py demarrage_dev || echo "Données de démo incomplètes (voir ci-dessus), démarrage quand même" >&2
 fi
 exec gunicorn config.wsgi --bind "0.0.0.0:${PORT:-8000}" --workers "${GUNICORN_WORKERS:-2}" --timeout 120 --access-logfile -

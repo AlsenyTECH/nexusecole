@@ -647,6 +647,9 @@ def remplir_volume(ecole):
                         souscrire(insc, transport, par=directeur)
                     nouveaux.append(insc)
 
+            if not nouveaux:
+                return False  # toutes les classes sont déjà pleines : rien à ajouter
+
             # Paiements : 55 % à jour, 30 % en retard d'un ou deux mois, 15 % n'ont rien versé
             for insc in nouveaux:
                 profil = hasard.random()
@@ -669,6 +672,8 @@ def remplir_volume(ecole):
             if t1:
                 dates = [d for d in (date(an, 10, 24), date(an, 11, 21)) if d <= auj]
                 for cours in Cours.objects.filter(classe__annee=annee).select_related("classe", "matiere", "enseignant"):
+                    if services.est_verrouille(cours.classe, t1):
+                        continue  # conseil de classe tenu : les notes de la période sont figées
                     inscs = list(Inscription.objects.filter(classe=cours.classe, statut=Inscription.Statut.ACTIVE))
                     sur = cours.classe.bareme
                     evals = list(Evaluation.objects.filter(cours=cours, periode=t1, date__lte=auj))

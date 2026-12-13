@@ -1,4 +1,5 @@
 """Lot G : recherche globale (Ctrl+K) et tableau de bord du promoteur."""
+from scolarite.models import Eleve
 from .test_ia import BaseIA
 
 
@@ -28,3 +29,20 @@ class PilotageTests(BaseIA):
         self.assertIn("recouvrement", d["finances"])
         self.assertEqual(len(d["finances"]["mois"]), 12)
         self.assertEqual(self.prof_c.get("/api/pilotage").status_code, 403)
+
+
+class DemoVolumeTests(BaseIA):
+    def test_remplissage_respecte_une_periode_verrouillee(self):
+        """Régression : un conseil de classe tenu ne doit pas faire planter le remplissage de la démo au démarrage."""
+        from django_tenants.utils import schema_context
+
+        from clients import demo
+        from pedagogie.models import Note
+        self.assertEqual(self.dir.post("/api/conseils", self.lieu, format="json").status_code, 201)
+        with schema_context(self.ecole_a.schema_name):
+            avant = Note.objects.count()
+        self.assertTrue(demo.remplir_volume(self.ecole_a))
+        with schema_context(self.ecole_a.schema_name):
+            self.assertEqual(Note.objects.count(), avant)  # période figée : aucune note ajoutée
+            self.assertGreaterEqual(Eleve.objects.count(), 30)
+        self.assertFalse(demo.remplir_volume(self.ecole_a))  # idempotent

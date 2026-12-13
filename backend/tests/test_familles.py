@@ -167,7 +167,10 @@ class EspaceFamilleTests(BaseFamilles):
                                                 "date": hier}, format="json").json()["id"]
         self.dir.post(f"/api/evaluations/{ev}/notes", {"notes": [{"inscription": self.inscription, "valeur": 14},
                                                                  {"inscription": self.autre, "valeur": 8}]}, format="json")
-        futur = str(timezone.localdate() + timezone.timedelta(days=7))
+        futur = timezone.localdate() + timezone.timedelta(days=7)
+        if futur.isoweekday() == 7:  # le dimanche n'est pas un jour de classe
+            futur += timezone.timedelta(days=1)
+        futur = str(futur)
         self.dir.post("/api/evaluations", {"cours": maths.pk, "periode": t1.pk, "titre": "Composition", "type": "composition",
                                            "date": futur}, format="json")
         self.dir.post("/api/creneaux", {"cours": maths.pk, "jour": 1, "debut": "08:00", "fin": "10:00", "salle": "B2"},
