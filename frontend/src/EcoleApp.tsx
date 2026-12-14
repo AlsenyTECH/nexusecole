@@ -48,6 +48,9 @@ import { Messages } from "@/pages/Messages";
 import { Rapprochement } from "@/pages/Rapprochement";
 import { Verification } from "@/pages/Verification";
 import { ControleCaisse } from "@/pages/ControleCaisse";
+import { Certificat } from "@/pages/Certificat";
+import { ProtectionDonnees } from "@/pages/ProtectionDonnees";
+import { VerificationCertificat } from "@/pages/VerificationCertificat";
 import { useLocation } from "react-router-dom";
 
 export function EcoleApp() {
@@ -67,6 +70,7 @@ export function EcoleApp() {
 
   // Vérification d'un bulletin par QR code : publique, sans connexion.
   if (pathname.startsWith("/verifier/")) return <Routes><Route path="/verifier/:code" element={<Verification />} /></Routes>;
+  if (pathname.startsWith("/verifier-certificat/")) return <Routes><Route path="/verifier-certificat/:code" element={<VerificationCertificat />} /></Routes>;
   if (isError) return <div className="grid min-h-dvh place-items-center p-6 text-center text-muted-foreground">Établissement introuvable.</div>;
   // Monnaie et indicatif du pays : fixés avant le premier affichage des montants
   if (config) definirPays(config);
@@ -111,6 +115,7 @@ export function EcoleApp() {
         { vers: "/ministere", libelle: "Remontées au ministère", icone: Landmark, visible: peut("eleves.gerer") },
         { vers: "/etablissement", libelle: "Établissement", icone: Building2, visible: peut("scolarite.parametrer") },
         { vers: "/securite", libelle: "Sécurité et données", icone: LockKeyhole, visible: peut("journal.voir") || peut("donnees.exporter") },
+        { vers: "/donnees-personnelles", libelle: "Données personnelles (CDP)", icone: ShieldCheck, visible: peut("journal.voir") },
       ],
     },
     {
@@ -166,6 +171,7 @@ export function EcoleApp() {
     <Routes>
       <Route path="/recus/:id" element={<Recu />} />
       <Route path="/bulletins/:id" element={<Bulletin />} />
+      <Route path="/certificats/:id" element={<Certificat />} />
       <Route path="/cartes/impression" element={<ImpressionCartes />} />
       <Route
         element={
@@ -210,6 +216,7 @@ export function EcoleApp() {
         <Route path="caisses" element={<PointsDeVente />} />
         <Route path="recettes" element={<RapportCaisses />} />
         <Route path="controle-caisse" element={<ControleCaisse />} />
+        <Route path="donnees-personnelles" element={<ProtectionDonnees />} />
         <Route path="personnel" element={<Navigate to="/equipe?onglet=personnel" replace />} />
         <Route path="roles" element={<Navigate to="/equipe?onglet=roles" replace />} />
         <Route path="securite" element={<Securite />} />

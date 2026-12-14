@@ -189,3 +189,34 @@ class LienResponsable(models.Model):
 
     def __str__(self):
         return f"{self.responsable} ({self.get_lien_display()}) – {self.eleve}"
+
+
+class Certificat(models.Model):
+    """
+    Certificat de scolarité, de radiation ou exeat, signé Ed25519 (clé de l'école, comme les bulletins) :
+    le QR code imprimé permet à n'importe qui (autre école, consulat, employeur) de vérifier qu'il a bien été
+    émis par l'établissement, sans modification, et qu'il n'a pas été annulé depuis.
+    """
+
+    class Type(models.TextChoices):
+        SCOLARITE = "scolarite", "Certificat de scolarité"
+        RADIATION = "radiation", "Certificat de radiation"
+        EXEAT = "exeat", "Exeat (autorisation de départ)"
+
+    type = models.CharField(max_length=12, choices=Type.choices)
+    eleve = models.ForeignKey(Eleve, on_delete=models.PROTECT, related_name="certificats")
+    numero = models.CharField(max_length=20, unique=True)
+    contenu = models.JSONField()
+    empreinte = models.CharField(max_length=64)
+    signature = models.TextField()
+    code = models.CharField(max_length=16, unique=True)
+    emis_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    emis_le = models.DateTimeField(auto_now_add=True)
+    annule_le = models.DateTimeField(null=True, blank=True)
+    motif_annulation = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-emis_le", "-id"]
+
+    def __str__(self):
+        return f"{self.numero} – {self.get_type_display()}"

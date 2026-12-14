@@ -18,7 +18,7 @@ from scolarite.famille import (BulletinFamilleView, EnfantRubriqueView, EnfantsV
                                RecuFamilleView, ReglagesPorteMonnaieView, TicketFamilleView)
 from finances.views import (AnomaliesCaisseView, CaisseView, ClotureCaisseView, EcheancierView, RapprochementView, CaisseViewSet, FraisViewSet, ImpayesView, PaiementViewSet, RapportCaissesView,
                             SituationView, SouscriptionViewSet)
-from scolarite.views import (AnneeScolaireViewSet, ClasseViewSet, ConfigEcoleView, EleveViewSet, InscriptionViewSet,
+from scolarite.views import (AnneeScolaireViewSet, CertificatViewSet, ClasseViewSet, VerificationCertificatView, ConfigEcoleView, EleveViewSet, InscriptionViewSet,
                               DecisionsView, LienResponsableViewSet, ReinscriptionsView, ResponsableViewSet, TableauDeBordView)
 
 router = DefaultRouter(trailing_slash=False)
@@ -32,6 +32,7 @@ router.register("comptes", CompteViewSet, basename="compte")
 router.register("enseignants", EnseignantViewSet, basename="enseignant")
 router.register("responsables", ResponsableViewSet)
 router.register("liens-responsables", LienResponsableViewSet)
+router.register("certificats", CertificatViewSet)
 router.register("creneaux", CreneauViewSet)
 router.register("edt/salles", SalleViewSet)
 router.register("edt/generations", GenerationViewSet)
@@ -52,7 +53,7 @@ router.register("evaluations", EvaluationViewSet)
 router.register("absences", AbsenceViewSet)
 router.register("bulletins", BulletinViewSet)
 
-from comptes.securite_views import (DeuxFacteursView, JournalActionsView, LienReinitialisationView,  # noqa: E402
+from comptes.securite_views import (DeuxFacteursView, JournalActionsView, RegistreTraitementsView, LienReinitialisationView,  # noqa: E402
                                     MotDePasseOublieView, ReinitialiserView)
 from scolarite.export import ExportDonneesView
 from scolarite.ministere import ExportMinistereView
@@ -73,6 +74,7 @@ urlpatterns = [
     path("api/moi/deux-facteurs", DeuxFacteursView.as_view()),
     path("api/comptes/<int:pk>/lien-reinitialisation", LienReinitialisationView.as_view()),
     path("api/journal-actions", JournalActionsView.as_view()),
+    path("api/conformite/registre", RegistreTraitementsView.as_view()),
     path("api/ecole/export", ExportDonneesView.as_view()),
     path("api/exports/ministere", ExportMinistereView.as_view()),
     path("api/pilotage", PilotageView.as_view()),
@@ -117,6 +119,7 @@ urlpatterns = [
     path("api/reinscriptions", ReinscriptionsView.as_view()),
     path("api/conseils/rouvrir", ReouvertureView.as_view()),
     path("api/verifier/<str:code>", VerificationView.as_view()),
+    path("api/verifier-certificat/<str:code>", VerificationCertificatView.as_view()),
     path("api/famille/enfants", EnfantsView.as_view()),
     path("api/famille/enfants/<int:pk>/recharges", RechargeFamilleView.as_view()),
     path("api/famille/enfants/<int:pk>/reglages", ReglagesPorteMonnaieView.as_view()),

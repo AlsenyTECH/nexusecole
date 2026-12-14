@@ -7,6 +7,7 @@ import { Avatar, Champ, Choix, Indicateur, Liste, Pastille, Section } from "@/co
 import { Encaissement } from "@/components/Encaissement";
 import { CartePorteMonnaie, ServicesEleve } from "@/components/CarteEleve";
 import { ResponsablesEleve } from "@/components/Responsables";
+import { CertificatsEleve } from "@/components/Certificats";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -68,6 +69,7 @@ export function EleveDetail() {
       ) : null}
 
       <ResponsablesEleve eleve={eleve} espaceParents={!!config?.modules.includes("parents")} />
+      <CertificatsEleve eleve={eleve} />
       {config?.modules.includes("carte") ? <CartePorteMonnaie eleve={eleve} /> : null}
       {courante && peut("frais.voir") && config?.modules.includes("frais") ? <ServicesEleve inscription={courante} /> : null}
       {courante && peut("frais.voir") ? <Finances inscription={courante.id} /> : null}

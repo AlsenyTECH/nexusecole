@@ -53,3 +53,12 @@ class ChiffrementTests(BaseFinances):
         with schema_context(self.ecole_b.schema_name):
             b = empreinte_telephone("77 555 12 34")
         self.assertNotEqual(a, b)
+
+
+class RegistreCDPTests(BaseFinances):
+    def test_registre_des_traitements(self):
+        r = self.dir.get("/api/conformite/registre")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertGreaterEqual(len(r.json()["traitements"]), 5)
+        self.assertGreaterEqual(r.json()["volumes"]["eleves"], 2)
+        self.assertEqual(self.caisse.get("/api/conformite/registre").status_code, 403)

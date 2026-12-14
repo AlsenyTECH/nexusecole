@@ -14,7 +14,7 @@ from comptes.chiffrement import q_telephone
 from comptes.permissions import AbonnementValide, ModuleActif, permission
 
 from . import passage, services
-from .models import AnneeScolaire, Classe, Eleve, Inscription, LienResponsable, Responsable
+from .models import AnneeScolaire, Certificat, Classe, Eleve, Inscription, LienResponsable, Responsable
 from .perimetre import filtrer
 
 
@@ -239,6 +239,23 @@ class EleveViewSet(BaseEcoleViewSet):
         liens = eleve.liens.select_related("responsable__utilisateur").prefetch_related("responsable__liens__eleve")
         return Response(LienSerializer(liens, many=True).data)
 
+    @action(detail=True, methods=["get", "post"], url_path="certificats",
+            permission_classes=[AbonnementValide, ModuleActif, permission("eleves.voir", "eleves.gerer")])
+    def certificats(self, request, pk=None):
+        """Certificats signés de l'élève ; POST {type, motif, destination} pour en émettre un."""
+        from comptes.securite import journaliser
+
+        from . import certificats
+
+        eleve = self.get_object()
+        if request.method == "POST":
+            c = _metier(lambda: certificats.emettre(
+                eleve, request.data.get("type"), par=request.user, ecole=request.tenant,
+                motif=request.data.get("motif", ""), destination=request.data.get("destination", "")))
+            journaliser(request, "certificat.emis", objet=c.numero, eleve=str(eleve))
+            return Response(CertificatSerializer(c).data, status=status.HTTP_201_CREATED)
+        return Response(CertificatSerializer(eleve.certificats.all(), many=True).data)
+
 
 class LienResponsableViewSet(mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
     """Modifier (lien, contact principal, accès) ou détacher un responsable d'un élève."""
@@ -431,3 +448,58 @@ class ReinscriptionsView(APIView):
         n = _metier(lambda: passage.reinscrire(cible, request.data.get("lignes", []),
                                               frais=request.tenant.a_module(Module.FRAIS)))
         return Response({"reinscrits": n}, status=status.HTTP_201_CREATED)
+
+
+# --------------------------------------------------------------------------- #
+# Certificats signés (scolarité, radiation, exeat)
+# --------------------------------------------------------------------------- #
+class CertificatSerializer(serializers.ModelSerializer):
+    type_libelle = serializers.CharField(source="get_type_display", read_only=True)
+
+    class Meta:
+        model = Certificat
+        fields = ["id", "type", "type_libelle", "numero", "contenu", "code", "emis_le", "annule_le", "motif_annulation"]
+
+
+class CertificatViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    module_requis = Module.SCOLARITE
+    queryset = Certificat.objects.select_related("eleve__classe")
+    serializer_class = CertificatSerializer
+    permission_classes = [AbonnementValide, ModuleActif, permission("eleves.voir", "eleves.gerer")]
+
+    def get_queryset(self):
+        return filtrer(super().get_queryset(), self.request.user, "eleve__classe")
+
+    @action(detail=True, methods=["post"])
+    def annuler(self, request, pk=None):
+        from comptes.securite import journaliser
+
+        from . import certificats
+
+        c = _metier(lambda: certificats.annuler(self.get_object(), motif=request.data.get("motif", "")))
+        journaliser(request, "certificat.annule", objet=c.numero, motif=c.motif_annulation)
+        return Response(CertificatSerializer(c).data)
+
+
+class VerificationCertificatView(APIView):
+    """Page publique du QR code d'un certificat : authenticité, intégrité, validité."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = "verification"
+
+    def get(self, request, code):
+        from pedagogie.services import cle_publique_b64
+
+        from . import certificats
+
+        c = Certificat.objects.filter(code=code).first()
+        if not c:
+            return Response({"authentique": False, "detail": "Aucun certificat ne correspond à ce code."}, status=404)
+        d = c.contenu
+        return Response({
+            "authentique": certificats.signature_valide(c), "en_vigueur": c.annule_le is None, "annule_le": c.annule_le,
+            **{k: d.get(k, "") for k in ("titre", "numero", "ecole", "ville", "eleve", "date_naissance", "classe", "annee",
+                                         "date_sortie", "destination", "date")},
+            "emis_le": c.emis_le, "empreinte": c.empreinte, "cle_publique": cle_publique_b64(),
+        })

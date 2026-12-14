@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 
 from . import securite
 from .models import JournalAction, Utilisateur
-from .permissions import permission
+from .permissions import AbonnementValide, permission
 
 
 def _base_url(request):
@@ -169,3 +169,60 @@ class JournalActionsView(ListAPIView):
         if q := self.request.query_params.get("q"):
             qs = qs.filter(identifiant__icontains=q) | qs.filter(objet__icontains=q)
         return qs
+
+
+# --------------------------------------------------------------------------- #
+# Registre des traitements (loi n° 2008-12 sur les données personnelles, CDP)
+# --------------------------------------------------------------------------- #
+TRAITEMENTS = [
+    {"finalite": "Gestion de la scolarité (inscriptions, classes, dossiers des élèves)",
+     "personnes": "Élèves", "donnees": "Identité, date et lieu de naissance, IEN, classe, photo, adresse",
+     "base_legale": "Mission d'enseignement et contrat de scolarité", "destinataires": "Direction, secrétariat, enseignants de l'élève",
+     "conservation": "Durée de la scolarité, puis archives administratives (registre matricule) selon la réglementation",
+     "mesures": "Accès limité aux classes de chacun, adresse chiffrée (AES-256-GCM)"},
+    {"finalite": "Suivi de la santé et des urgences", "personnes": "Élèves",
+     "donnees": "Allergies, traitements, personne à prévenir", "base_legale": "Intérêt vital de l'élève, consentement des parents",
+     "destinataires": "Direction, vie scolaire", "conservation": "Durée de la scolarité, supprimées au départ de l'élève",
+     "mesures": "Donnée sensible chiffrée (AES-256-GCM, clé par école hors base)"},
+    {"finalite": "Relation avec les familles (contacts, espace parents, messages)", "personnes": "Parents et tuteurs",
+     "donnees": "Identité, téléphones, e-mail, profession, adresse, lien de parenté",
+     "base_legale": "Contrat de scolarité", "destinataires": "Direction, secrétariat, caisse ; prestataire SMS/WhatsApp pour l'envoi",
+     "conservation": "Durée de la scolarité du dernier enfant", "mesures": "Téléphones, profession et adresse chiffrés ; recherche par empreinte HMAC"},
+    {"finalite": "Frais scolaires, reçus et porte-monnaie", "personnes": "Élèves, parents, caissiers",
+     "donnees": "Échéances, paiements, références Wave / Orange Money, mouvements du porte-monnaie",
+     "base_legale": "Contrat de scolarité, obligations comptables", "destinataires": "Direction, comptabilité",
+     "conservation": "10 ans (pièces comptables)", "mesures": "Reçus numérotés sans trou, annulation à deux signatures, grand livre chaîné (SHA-256)"},
+    {"finalite": "Notes, bulletins et certificats", "personnes": "Élèves",
+     "donnees": "Notes, moyennes, rangs, appréciations, absences, décisions", "base_legale": "Mission d'enseignement",
+     "destinataires": "Enseignants, direction, familles, ministère (PLANETE)",
+     "conservation": "Bulletins et certificats : archives de l'établissement", "mesures": "Journal des notes chaîné, bulletins et certificats signés Ed25519"},
+    {"finalite": "Contrôle d'accès à l'établissement (carte scolaire)", "personnes": "Élèves, visiteurs",
+     "donnees": "Passages au portail (date, heure, autorisé ou non)", "base_legale": "Sécurité des élèves",
+     "destinataires": "Vie scolaire, direction", "conservation": "1 année scolaire", "mesures": "QR codes signés, aucune biométrie"},
+    {"finalite": "Comptes du personnel et sécurité", "personnes": "Personnel, enseignants, parents ayant un compte",
+     "donnees": "E-mail, mot de passe haché, journal des connexions et actions sensibles",
+     "base_legale": "Intérêt légitime (sécurité du système)", "destinataires": "Direction",
+     "conservation": "Journal : 1 an", "mesures": "Double authentification, secrets TOTP chiffrés, journal des actions"},
+]
+
+
+class RegistreTraitementsView(APIView):
+    """Registre des traitements de l'école, avec l'état des mesures techniques (pour la CDP et les familles)."""
+
+    permission_classes = [AbonnementValide, permission("journal.voir")]
+
+    def get(self, request):
+        from scolarite.models import Eleve, Responsable
+
+        ecole = request.tenant
+        return Response({
+            "responsable": {"nom": ecole.nom, "ville": ecole.ville, "telephone": ecole.telephone},
+            "traitements": TRAITEMENTS,
+            "volumes": {"eleves": Eleve.objects.count(), "parents": Responsable.objects.count(),
+                        "dossiers_sante": Eleve.objects.exclude(informations_medicales="").count()},
+            "hebergement": "Données hébergées hors du Sénégal (fournisseur cloud) : transfert à déclarer à la CDP.",
+            "droits": ["Accès : toute personne peut obtenir copie de ses données auprès de la direction.",
+                       "Rectification : les erreurs sont corrigées par le secrétariat.",
+                       "Opposition et effacement : examinés par la direction, sauf obligation de conservation (comptabilité, archives).",
+                       "Réclamation : Commission de Protection des Données Personnelles (CDP), Dakar."],
+        })
