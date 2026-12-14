@@ -36,3 +36,21 @@ export function reduirePhoto(fichier: File, cote = 360): Promise<string> {
     img.src = URL.createObjectURL(fichier);
   });
 }
+
+/** Réduit la photo d'un document (facture, reçu) sans la recadrer : plus grand côté ramené à `max` px, JPEG. */
+export function reduireDocument(fichier: File, max = 1400): Promise<string> {
+  return new Promise((resoudre, rejeter) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resoudre(c.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => rejeter(new Error("Image illisible"));
+    img.src = URL.createObjectURL(fichier);
+  });
+}

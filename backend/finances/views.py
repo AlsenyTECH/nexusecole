@@ -248,6 +248,17 @@ class ImpayesView(APIView):
         return Response({"total": sum(l["montant"] for l in lignes), "eleves": lignes})
 
 
+class RecouvrementView(APIView):
+    """Impayés classés par risque, avec le geste conseillé et le bon moment pour relancer."""
+
+    module_requis = Module.FRAIS
+    permission_classes = [AbonnementValide, ModuleActif, permission("frais.rapports")]
+
+    def get(self, request):
+        from .scoring import classement
+        return Response(classement(request.query_params.get("classe")))
+
+
 class CaisseView(APIView):
     """Caisse d'une journée : totaux par moyen et par caissier, à rapprocher des reçus."""
 

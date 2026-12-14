@@ -23,6 +23,10 @@ CATALOGUE = {
     "frais.annuler": ("Frais scolaires", "Valider l'annulation d'un paiement (jamais un paiement qu'on a soi-même encaissé)"),
     "frais.rapports": ("Frais scolaires", "Voir les impayés et la caisse"),
     "caisse.superviser": ("Frais scolaires", "Contrôler les caisses : écarts de clôture, annulations, anomalies"),
+    # Dépenses, personnel et paie
+    "depenses.saisir": ("Dépenses et paie", "Enregistrer une dépense (au-delà du seuil, elle attend une validation)"),
+    "depenses.valider": ("Dépenses et paie", "Valider ou refuser les dépenses, approvisionner la petite caisse, fixer les seuils"),
+    "tresorerie.voir": ("Dépenses et paie", "Voir la trésorerie : ce qui entre, ce qui sort, par mois et par catégorie"),
     # Carte scolaire et porte-monnaie
     "cartes.gerer": ("Carte et porte-monnaie", "Photos, impression, réémission et désactivation des cartes"),
     "acces.controler": ("Carte et porte-monnaie", "Contrôler les cartes à l'entrée (école et activités)"),
@@ -64,7 +68,8 @@ ROLES_ORIGINE = {
         "services.gerer", "cartes.gerer", "portefeuille.voir", "messages.envoyer", "sorties.controler", "discipline.voir"]),
     Role.COMPTABLE: ("Comptable / Caissier", "Encaissements, reçus et impayés.", [
         "eleves.voir", "classes.toutes", "frais.voir", "frais.encaisser", "frais.rapports",
-        "services.gerer", "portefeuille.voir", "portefeuille.recharger", "ventes.encaisser", "messages.envoyer"]),
+        "services.gerer", "portefeuille.voir", "portefeuille.recharger", "ventes.encaisser", "messages.envoyer",
+        "depenses.saisir"]),
     Role.ENSEIGNANT: ("Enseignant", "Ses classes : notes, appel, emploi du temps.", [
         "eleves.voir", "notes.voir", "notes.saisir", "absences.saisir", "discipline.voir", "discipline.saisir"]),
     Role.SURVEILLANT: ("Surveillant", "Les classes qui lui sont affectées : appel, notes, contrôle des cartes.", [

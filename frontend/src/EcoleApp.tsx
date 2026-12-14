@@ -31,6 +31,8 @@ import { Eleves } from "@/pages/Eleves";
 import { EmploiDuTemps } from "@/pages/EmploiDuTemps";
 import { GenerateurEDT } from "@/pages/GenerateurEDT";
 import { GrilleFrais } from "@/pages/GrilleFrais";
+import { Depenses } from "@/pages/Depenses";
+import { Tresorerie } from "@/pages/Tresorerie";
 import { Impayes } from "@/pages/Impayes";
 import { Notes } from "@/pages/Notes";
 import { Recu } from "@/pages/Recu";
@@ -163,6 +165,8 @@ export function EcoleApp() {
         { vers: "/rapprochement", libelle: "Rapprochement Wave / OM", icone: ArrowLeftRight, visible: frais && peut("frais.encaisser") },
         { vers: "/recettes", libelle: "Recettes de la journée", icone: ReceiptText, visible: frais && peut("frais.rapports") },
         { vers: "/controle-caisse", libelle: "Contrôle des caisses", icone: ShieldCheck, visible: frais && peut("caisse.superviser") },
+        { vers: "/tresorerie", libelle: "Trésorerie", icone: Scale, visible: peut("tresorerie.voir") },
+        { vers: "/depenses", libelle: "Dépenses", icone: ReceiptText, visible: peut("depenses.saisir") || peut("depenses.valider") || peut("tresorerie.voir") },
         { vers: "/frais", libelle: "Grille des frais", icone: Wallet, visible: frais && peut("frais.voir") },
         { vers: "/vente", libelle: "Cantine et boutique", court: "Vente", icone: Store, visible: carte && peut("ventes.encaisser") },
         { vers: "/caisses", libelle: "Caisses et guichets", icone: Store, visible: carte && peut("ventes.parametrer") },
@@ -198,6 +202,8 @@ export function EcoleApp() {
         <Route index element={<Accueil config={config} />} />
         <Route path="caisse" element={<Caisse />} />
         <Route path="impayes" element={<Impayes />} />
+        <Route path="depenses" element={<Depenses />} />
+        <Route path="tresorerie" element={<Tresorerie />} />
         <Route path="eleves" element={<Eleves />} />
         <Route path="eleves/import" element={<ImportEleves />} />
         <Route path="eleves/:id" element={<EleveDetail />} />

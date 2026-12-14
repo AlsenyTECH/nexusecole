@@ -64,6 +64,9 @@ from scolarite.demarrage import DemarrageView, IdentiteEcoleView  # noqa: E402
 from ia.views import (AppreciationsView, AssistantView, DecrochageView, EtatIAView, NotesPhotoView,  # noqa: E402
                       TresorerieView)
 from messagerie.views import MessageActionView, MessagesView, PushView, RelancesView, ReglagesMessagesView  # noqa: E402
+from finances.views import RecouvrementView  # noqa: E402
+from gestion.views import (DepensesView, DepenseView, LectureFactureView, PetiteCaisseView, ReglagesGestionView,  # noqa: E402
+                           TresorerieView)
 from viescolaire.views import (DisciplineView, FicheSortieView, InfirmerieView, PersonnesAutoriseesView,  # noqa: E402
                                RechercheSortieView, RemisesView, SanteView, SignalementPublicView, SignalementsView,
                                SuiviSignalementView)
@@ -101,6 +104,13 @@ urlpatterns = [
     path("api/tableau-de-bord", TableauDeBordView.as_view()),
     path("api/inscriptions/<int:pk>/situation", SituationView.as_view()),
     path("api/finances/impayes", ImpayesView.as_view()),
+    path("api/finances/recouvrement", RecouvrementView.as_view()),
+    path("api/depenses", DepensesView.as_view()),
+    path("api/depenses/lire-facture", LectureFactureView.as_view()),
+    path("api/depenses/reglages", ReglagesGestionView.as_view()),
+    path("api/depenses/<int:pk>", DepenseView.as_view()),
+    path("api/petite-caisse", PetiteCaisseView.as_view()),
+    path("api/tresorerie", TresorerieView.as_view()),
     path("api/finances/caisse", CaisseView.as_view()),
     path("api/finances/clotures", ClotureCaisseView.as_view()),
     path("api/finances/anomalies", AnomaliesCaisseView.as_view()),
