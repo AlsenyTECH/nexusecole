@@ -27,6 +27,8 @@ CATALOGUE = {
     "depenses.saisir": ("Dépenses et paie", "Enregistrer une dépense (au-delà du seuil, elle attend une validation)"),
     "depenses.valider": ("Dépenses et paie", "Valider ou refuser les dépenses, approvisionner la petite caisse, fixer les seuils"),
     "tresorerie.voir": ("Dépenses et paie", "Voir la trésorerie : ce qui entre, ce qui sort, par mois et par catégorie"),
+    "personnel.pointer": ("Dépenses et paie", "Noter les absences et remplacements du personnel, voir l'état mensuel des heures"),
+    "paie.gerer": ("Dépenses et paie", "Voir les salaires, préparer, valider et payer les bulletins de paie"),
     # Carte scolaire et porte-monnaie
     "cartes.gerer": ("Carte et porte-monnaie", "Photos, impression, réémission et désactivation des cartes"),
     "acces.controler": ("Carte et porte-monnaie", "Contrôler les cartes à l'entrée (école et activités)"),

@@ -68,7 +68,7 @@ def depense_json(d):
         "moyen_libelle": d.get_moyen_display(), "reference": d.reference, "note": d.note,
         "justificatif": bool(d.justificatif_mime), "lue_par_ia": d.lue_par_ia, "statut": d.statut,
         "saisie_par": nom(d.saisie_par), "saisie_par_id": d.saisie_par_id, "decidee_par": nom(d.decidee_par),
-        "motif_refus": d.motif_refus,
+        "motif_refus": d.motif_refus, "paie": hasattr(d, "bulletin"),
     }
 
 
@@ -91,7 +91,7 @@ class DepensesView(APIView):
 
     def get(self, request):
         debut, fin = periode(request)
-        qs = Depense.objects.select_related("fournisseur", "saisie_par", "decidee_par").defer("justificatif")
+        qs = Depense.objects.select_related("fournisseur", "saisie_par", "decidee_par", "bulletin").defer("justificatif")
         if request.query_params.get("statut") == "attente":
             qs = qs.filter(statut=Depense.Statut.ATTENTE)
         else:
@@ -145,6 +145,8 @@ class DepenseView(APIView):
         peut_valider = request.user.a_permission("depenses.valider")
         if not peut_valider and not (d.saisie_par_id == request.user.pk and d.statut == Depense.Statut.ATTENTE):
             raise PermissionDenied("Seule une personne habilitée à valider peut retirer une dépense déjà comptée.")
+        if hasattr(d, "bulletin"):
+            raise ValidationError({"detail": "Cette dépense est le versement d'un bulletin de paie : elle ne se retire pas."})
         journaliser(request, "depense.supprimee", objet=d, montant=d.montant, libelle=d.libelle, date=str(d.date))
         d.delete()
         return Response(status=204)

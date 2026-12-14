@@ -18,7 +18,7 @@ from scolarite.models import AnneeScolaire, Classe, Inscription
 from scolarite.perimetre import classe_visible, filtrer
 
 from . import planification, services
-from .models import (Absence, Bulletin, Cours, Creneau, Evaluation, Matiere, Note, Parametres, Periode, ProfilEnseignant,
+from .models import (Absence, AppelFait, Bulletin, Cours, Creneau, Evaluation, Matiere, Note, Parametres, Periode, ProfilEnseignant,
                      Surveillance)
 
 
@@ -352,7 +352,7 @@ class AppelView(APIView):
         jour = date.fromisoformat(request.query_params.get("date"))
         creneau = request.query_params.get("creneau", Absence.Creneau.MATIN)
         deja = {a.inscription_id: a for a in Absence.objects.filter(inscription__classe=classe, date=jour, creneau=creneau)}
-        return Response({"classe": classe.nom, "date": jour, "creneau": creneau, "fait": bool(deja), "eleves": [
+        return Response({"classe": classe.nom, "date": jour, "creneau": creneau, "fait": bool(deja) or AppelFait.objects.filter(classe=classe, date=jour, creneau=creneau).exists(), "eleves": [
             {"inscription": i.pk, "eleve": f"{i.eleve.prenom} {i.eleve.nom}", "matricule": i.eleve.matricule,
              "etat": deja[i.pk].type if i.pk in deja else "present",
              "justifiee": deja[i.pk].justifiee if i.pk in deja else False}
@@ -388,6 +388,7 @@ class AppelView(APIView):
                     tx.on_commit(lambda a=absence: apres_absence(a))
             else:
                 raise ValidationError({"detail": f"État inconnu : {etat}"})
+        AppelFait.objects.update_or_create(classe=classe, date=jour, creneau=creneau, defaults={"par": request.user})
         return Response(bilan)
 
 

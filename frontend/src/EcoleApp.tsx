@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound } from "lucide-react";
+import { AlertTriangle, Calculator, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -32,6 +32,8 @@ import { EmploiDuTemps } from "@/pages/EmploiDuTemps";
 import { GenerateurEDT } from "@/pages/GenerateurEDT";
 import { GrilleFrais } from "@/pages/GrilleFrais";
 import { Depenses } from "@/pages/Depenses";
+import { BulletinPaie, Paie } from "@/pages/Paie";
+import { PersonnelRH } from "@/pages/PersonnelRH";
 import { Tresorerie } from "@/pages/Tresorerie";
 import { Impayes } from "@/pages/Impayes";
 import { Notes } from "@/pages/Notes";
@@ -167,6 +169,8 @@ export function EcoleApp() {
         { vers: "/controle-caisse", libelle: "Contrôle des caisses", icone: ShieldCheck, visible: frais && peut("caisse.superviser") },
         { vers: "/tresorerie", libelle: "Trésorerie", icone: Scale, visible: peut("tresorerie.voir") },
         { vers: "/depenses", libelle: "Dépenses", icone: ReceiptText, visible: peut("depenses.saisir") || peut("depenses.valider") || peut("tresorerie.voir") },
+        { vers: "/personnel-rh", libelle: "Personnel et vacations", icone: UsersRound, visible: peut("personnel.pointer") || peut("paie.gerer") },
+        { vers: "/paie", libelle: "Paie", icone: Calculator, visible: peut("paie.gerer") },
         { vers: "/frais", libelle: "Grille des frais", icone: Wallet, visible: frais && peut("frais.voir") },
         { vers: "/vente", libelle: "Cantine et boutique", court: "Vente", icone: Store, visible: carte && peut("ventes.encaisser") },
         { vers: "/caisses", libelle: "Caisses et guichets", icone: Store, visible: carte && peut("ventes.parametrer") },
@@ -184,6 +188,7 @@ export function EcoleApp() {
   return (
     <Routes>
       <Route path="/recus/:id" element={<Recu />} />
+      <Route path="/paie/bulletins/:id" element={<BulletinPaie />} />
       <Route path="/bulletins/:id" element={<Bulletin />} />
       <Route path="/certificats/:id" element={<Certificat />} />
       <Route path="/cartes/impression" element={<ImpressionCartes />} />
@@ -203,6 +208,8 @@ export function EcoleApp() {
         <Route path="caisse" element={<Caisse />} />
         <Route path="impayes" element={<Impayes />} />
         <Route path="depenses" element={<Depenses />} />
+        <Route path="personnel-rh" element={<PersonnelRH />} />
+        <Route path="paie" element={<Paie />} />
         <Route path="tresorerie" element={<Tresorerie />} />
         <Route path="eleves" element={<Eleves />} />
         <Route path="eleves/import" element={<ImportEleves />} />

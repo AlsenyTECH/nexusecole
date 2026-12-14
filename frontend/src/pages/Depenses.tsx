@@ -16,7 +16,7 @@ import { useRafraichir } from "@/lib/requetes";
 type Depense = {
   id: number; date: string; libelle: string; categorie: string; categorie_libelle: string; montant: number; fournisseur: string;
   moyen: string; moyen_libelle: string; reference: string; note: string; justificatif: boolean; lue_par_ia: boolean;
-  statut: "attente" | "validee" | "refusee"; saisie_par: string; saisie_par_id: number; decidee_par: string; motif_refus: string;
+  statut: "attente" | "validee" | "refusee"; paie: boolean; saisie_par: string; saisie_par_id: number; decidee_par: string; motif_refus: string;
 };
 type Code = { code: string; libelle: string };
 type Reponse = {
@@ -50,7 +50,7 @@ export function Depenses() {
     try {
       await post(`/api/depenses/${d.id}`, { accepter, motif });
       toast.success(accepter ? "Dépense validée" : "Dépense refusée");
-      rafraichir("depenses", "petite-caisse", "tresorerie");
+      rafraichir("depenses", "petite-caisse", "tresorerie-ecole");
     } catch (e) { toast.error(messageErreur(e)); }
   }
 
@@ -59,7 +59,7 @@ export function Depenses() {
     try {
       await supprimer(`/api/depenses/${d.id}`);
       toast.success("Dépense retirée");
-      rafraichir("depenses", "petite-caisse", "tresorerie");
+      rafraichir("depenses", "petite-caisse", "tresorerie-ecole");
     } catch (e) { toast.error(messageErreur(e)); }
   }
 
@@ -89,7 +89,7 @@ export function Depenses() {
       </div>
       {d.justificatif ? (
         <Button size="sm" variant="ghost" onClick={() => voirPiece(d)}><FileImage /> Pièce</Button>
-      ) : <Pastille ton="or">Sans justificatif</Pastille>}
+      ) : d.paie ? <Pastille ton="bleu">Bulletin de paie</Pastille> : <Pastille ton="or">Sans justificatif</Pastille>}
       {d.statut === "attente" ? <Pastille ton="or">À valider</Pastille> : d.statut === "refusee" ? <Pastille ton="rouge">Refusée</Pastille> : null}
       <span className="chiffres w-28 text-right font-semibold">{fcfa(d.montant)}</span>
       {aTraiter && valide ? (
@@ -100,7 +100,7 @@ export function Depenses() {
           </>
         )
       ) : null}
-      {(valide || (d.statut === "attente" && d.saisie_par_id === moi?.id)) && !aTraiter ? (
+      {(valide || (d.statut === "attente" && d.saisie_par_id === moi?.id)) && !aTraiter && !d.paie ? (
         <Button size="icon" variant="ghost" aria-label="Retirer" onClick={() => retirer(d)}><Trash2 /></Button>
       ) : null}
     </div>
@@ -192,7 +192,7 @@ function NouvelleDepense({ donnees, fermer }: { donnees: Reponse; fermer: () => 
     try {
       const d = await post<Depense>("/api/depenses", { ...f, montant, justificatif: photo, lue_par_ia: lecture === "faite" });
       toast.success(d.statut === "attente" ? "Dépense enregistrée : elle attend la validation de la direction" : "Dépense enregistrée");
-      rafraichir("depenses", "petite-caisse", "tresorerie");
+      rafraichir("depenses", "petite-caisse", "tresorerie-ecole");
       fermer();
     } catch (err) { toast.error(messageErreur(err)); } finally { setEnvoi(false); }
   }

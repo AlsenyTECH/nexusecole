@@ -575,6 +575,89 @@ def remplir_vie_scolaire(ecole):
         return True
 
 
+def remplir_gestion(ecole):
+    """
+    L'argent du promoteur, pour la démonstration (idempotent) : trois mois de dépenses, une grosse dépense en attente
+    de validation, la petite caisse, les fiches du personnel (permanents et vacataires), une absence remplacée
+    et la paie du mois dernier, en partie réglée.
+    """
+    from gestion import rh, services
+    from gestion.models import ApproPetiteCaisse, BulletinPaie, Depense, Employe, JourSansCours
+
+    with schema_context(ecole.schema_name):
+        if Depense.objects.exists():
+            return False
+        directeur = Utilisateur.objects.filter(email="directeur@lycee-demo.sn").first()
+        caissier = Utilisateur.objects.filter(email="caisse@lycee-demo.sn").first()
+        if not directeur:
+            return False
+        jour = timezone.localdate()
+        mois_dernier = (jour.replace(day=1) - timedelta(days=1)).replace(day=1)
+
+        ApproPetiteCaisse.objects.create(montant=50_000, note="Dotation de la petite caisse", par=directeur)
+        recurrentes = [("Loyer du bâtiment", "loyer", 350_000, "virement", "SCI Les Almadies", 2),
+                       ("Facture d'électricité", "eau_electricite", 84_500, "wave", "SENELEC", 8),
+                       ("Facture d'eau", "eau_electricite", 31_200, "wave", "SEN'EAU", 9),
+                       ("Abonnement fibre", "telecom", 29_900, "orange_money", "Sonatel", 5)]
+        for recul in (2, 1, 0):
+            a, m = jour.year, jour.month - recul
+            if m < 1:
+                a, m = a - 1, m + 12
+            for libelle, categorie, montant, moyen, fournisseur, quantieme in recurrentes:
+                d = date(a, m, quantieme)
+                if d <= jour:
+                    services.enregistrer(directeur, {"libelle": libelle, "categorie": categorie, "montant": montant, "moyen": moyen,
+                                                     "fournisseur": fournisseur, "date": d.isoformat(), "reference": f"F-{a}{m:02d}-{quantieme:02d}"})
+        for libelle, categorie, montant, moyen, fournisseur, recul in (
+                ("Rames de papier et craies", "fournitures", 18_500, "petite_caisse", "Papeterie Touba", 6),
+                ("Réparation de la pompe à eau", "entretien", 12_000, "petite_caisse", "", 3),
+                ("Produits d'entretien", "entretien", 7_500, "petite_caisse", "", 1),
+                ("Manuels de mathématiques 6e", "pedagogie", 45_000, "especes", "Librairie Clairafrique", 12)):
+            services.enregistrer(directeur, {"libelle": libelle, "categorie": categorie, "montant": montant, "moyen": moyen,
+                                             "fournisseur": fournisseur, "date": (jour - timedelta(days=recul)).isoformat()})
+        if caissier:  # au-delà du seuil : attend la validation de la direction
+            services.enregistrer(caissier, {"libelle": "Vidéoprojecteur pour la salle polyvalente", "categorie": "equipement",
+                                            "montant": 185_000, "moyen": "especes", "fournisseur": "Touba Informatique"})
+
+        rh.synchroniser()
+        fiches = {e.utilisateur.email: e for e in Employe.objects.exclude(utilisateur=None).select_related("utilisateur")}
+        permanents = {"directeur@lycee-demo.sn": (450_000, 3, True), "caisse@lycee-demo.sn": (160_000, 1.5, False),
+                      "surveillant@lycee-demo.sn": (110_000, 1, False), "prof@lycee-demo.sn": (240_000, 2.5, False)}
+        for i, (email, e) in enumerate(sorted(fiches.items())):
+            if email in permanents:
+                e.salaire_base, e.parts, e.cadre = permanents[email]
+                e.indemnite_transport, e.contrat = 20_000, "cdi"
+            elif e.fonction == "Enseignant":
+                e.contrat, e.taux_horaire = "vacataire", 3_500 + 500 * (i % 3)
+                e.cumul_requis = i % 4 == 0
+                if e.cumul_requis and i % 8 == 0:
+                    e.cumul_reference, e.cumul_expire = "N° 0421/MFP/DGFP", jour + timedelta(days=200)
+            else:
+                e.salaire_base, e.indemnite_transport = 130_000, 15_000
+            e.date_embauche = date(jour.year - 1 - i % 3, 10, 1)
+            e.save()
+        Employe.objects.create(prenom="Ousmane", nom="Ba", fonction="Gardien", contrat="cdi", salaire_base=75_000,
+                               indemnite_transport=10_000, moyen_paiement="especes", date_embauche=date(jour.year - 3, 1, 15))
+        JourSansCours.objects.create(debut=date(jour.year, 12, 24), fin=date(jour.year + 1, 1, 4), libelle="Vacances de Noël")
+
+        vacataires = list(Employe.objects.filter(contrat="vacataire", utilisateur__cours__creneaux__isnull=False).distinct()[:2])
+        if len(vacataires) == 2:
+            for recul in range(3, 12):  # premier jour récent où le premier a cours
+                d = jour - timedelta(days=recul)
+                if d.month == jour.month and rh.heures_du_jour(vacataires[0], d):
+                    rh.declarer_absence(directeur, {"employe": vacataires[0].pk, "date": d.isoformat(), "motif": "Maladie",
+                                                    "justifiee": True, "remplacant": vacataires[1].pk})
+                    break
+
+        rh.preparer(mois_dernier)
+        for n, b in enumerate(BulletinPaie.objects.filter(mois=mois_dernier, net__gt=0).select_related("employe")[:6]):
+            rh.valider(b, directeur)
+            if n < 4:
+                especes = b.employe.moyen_paiement == "especes"
+                rh.payer(b, directeur, "especes" if especes else "wave", "" if especes else f"TX-PAIE-{b.pk:04d}")
+        return True
+
+
 def remplir_ia(ecole):
     """
     Démo des outils d'aide (idempotent) : deux élèves de 6e A cumulent absences non justifiées et retards

@@ -240,6 +240,19 @@ class Absence(models.Model):
         unique_together = [("inscription", "date", "creneau")]
 
 
+class AppelFait(models.Model):
+    """Trace de l'appel d'une demi-journée, même quand tous les élèves sont présents (sert au pointage des enseignants)."""
+
+    classe = models.ForeignKey(Classe, on_delete=models.CASCADE, related_name="appels")
+    date = models.DateField(db_index=True)
+    creneau = models.CharField(max_length=10, choices=Absence.Creneau.choices)
+    par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [("classe", "date", "creneau")]
+
+
 class Bulletin(models.Model):
     """Bulletin émis au verrouillage : contenu figé, signé, vérifiable par QR code."""
 

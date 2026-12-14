@@ -66,7 +66,9 @@ from ia.views import (AppreciationsView, AssistantView, DecrochageView, EtatIAVi
 from messagerie.views import MessageActionView, MessagesView, PushView, RelancesView, ReglagesMessagesView  # noqa: E402
 from finances.views import RecouvrementView  # noqa: E402
 from gestion.views import (DepensesView, DepenseView, LectureFactureView, PetiteCaisseView, ReglagesGestionView,  # noqa: E402
-                           TresorerieView)
+                           TresorerieView as TresorerieEcoleView)
+from gestion.views_rh import (AbsencesPersonnelView, BulletinPaieView, EmployesView, EmployeView, EtatPersonnelView,  # noqa: E402
+                              JoursSansCoursView, PaieView, ReglagesPaieView)
 from viescolaire.views import (DisciplineView, FicheSortieView, InfirmerieView, PersonnesAutoriseesView,  # noqa: E402
                                RechercheSortieView, RemisesView, SanteView, SignalementPublicView, SignalementsView,
                                SuiviSignalementView)
@@ -110,7 +112,18 @@ urlpatterns = [
     path("api/depenses/reglages", ReglagesGestionView.as_view()),
     path("api/depenses/<int:pk>", DepenseView.as_view()),
     path("api/petite-caisse", PetiteCaisseView.as_view()),
-    path("api/tresorerie", TresorerieView.as_view()),
+    path("api/tresorerie", TresorerieEcoleView.as_view()),
+    path("api/rh/employes", EmployesView.as_view()),
+    path("api/rh/employes/<int:pk>", EmployeView.as_view()),
+    path("api/rh/absences", AbsencesPersonnelView.as_view()),
+    path("api/rh/absences/<int:pk>", AbsencesPersonnelView.as_view()),
+    path("api/rh/etat", EtatPersonnelView.as_view()),
+    path("api/rh/jours-sans-cours", JoursSansCoursView.as_view()),
+    path("api/rh/jours-sans-cours/<int:pk>", JoursSansCoursView.as_view()),
+    path("api/paie", PaieView.as_view()),
+    path("api/paie/reglages", ReglagesPaieView.as_view()),
+    path("api/paie/bulletins/<int:pk>", BulletinPaieView.as_view()),
+    path("api/paie/bulletins/<int:pk>/<str:action>", BulletinPaieView.as_view()),
     path("api/finances/caisse", CaisseView.as_view()),
     path("api/finances/clotures", ClotureCaisseView.as_view()),
     path("api/finances/anomalies", AnomaliesCaisseView.as_view()),

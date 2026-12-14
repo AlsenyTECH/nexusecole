@@ -13,7 +13,7 @@ type Reponse = {
 
 /** Ce qui entre, ce qui sort : la vue du promoteur. */
 export function Tresorerie() {
-  const { data } = useQuery({ queryKey: ["tresorerie"], queryFn: () => api<Reponse>("/api/tresorerie") });
+  const { data } = useQuery({ queryKey: ["tresorerie-ecole"], queryFn: () => api<Reponse>("/api/tresorerie") });
   if (!data) return <Squelette />;
   const max = Math.max(1, ...data.mois.flatMap((m) => [m.entrees, m.sorties]));
   return (
