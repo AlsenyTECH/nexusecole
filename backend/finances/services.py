@@ -152,14 +152,37 @@ def encaisser(inscription, *, montant, moyen, encaisse_par, reference="", observ
 
 
 @transaction.atomic
-def annuler_paiement(paiement, *, motif, par):
+def demander_annulation(paiement, *, motif, par):
+    """Première signature : la personne qui a encaissé (ou un caissier) signale l'erreur et donne le motif."""
     paiement = Paiement.objects.select_for_update().get(pk=paiement.pk)
     if paiement.annule:
         raise ValidationError("Ce paiement est déjà annulé.")
     if not (motif or "").strip():
         raise ValidationError("Le motif d'annulation est obligatoire.")
-    paiement.annule = True
+    if paiement.annulation_demandee_le:
+        raise ValidationError("L'annulation de ce paiement est déjà demandée : elle attend la validation d'un responsable.")
     paiement.motif_annulation = motif.strip()
+    paiement.annulation_demandee_par = par
+    paiement.annulation_demandee_le = timezone.now()
+    paiement.save(update_fields=["motif_annulation", "annulation_demandee_par", "annulation_demandee_le"])
+    return paiement
+
+
+@transaction.atomic
+def annuler_paiement(paiement, *, motif, par):
+    """Seconde signature : jamais la personne qui a encaissé, ni celle qui a demandé l'annulation."""
+    paiement = Paiement.objects.select_for_update().get(pk=paiement.pk)
+    if paiement.annule:
+        raise ValidationError("Ce paiement est déjà annulé.")
+    if paiement.encaisse_par_id == par.pk:
+        raise ValidationError("Vous avez encaissé ce paiement : une autre personne doit valider son annulation.")
+    if paiement.annulation_demandee_par_id == par.pk:
+        raise ValidationError("Vous avez demandé cette annulation : une autre personne doit la valider.")
+    motif = (motif or "").strip() or paiement.motif_annulation
+    if not motif:
+        raise ValidationError("Le motif d'annulation est obligatoire.")
+    paiement.annule = True
+    paiement.motif_annulation = motif
     paiement.annule_par = par
     paiement.annule_le = timezone.now()
     paiement.save(update_fields=["annule", "motif_annulation", "annule_par", "annule_le"])
@@ -218,3 +241,46 @@ def reechelonner(inscription, *, nombre, premiere, intervalle_mois=1):
             Echeance.objects.filter(pk=e.pk).update(montant=e.paye)
     nouvelles = [Echeance.objects.create(inscription=inscription, frais=None, **p) for p in plan]
     return total, nouvelles
+
+
+# --------------------------------------------------------------------------- #
+# Clôture de caisse à l'aveugle et contrôle des anomalies
+# --------------------------------------------------------------------------- #
+def especes_attendues(caissier, debut, fin):
+    """Espèces que le caissier doit avoir en main : frais encaissés + recharges de porte-monnaie au guichet."""
+    from django.db.models import Count, Sum
+
+    from carte.models import Mouvement
+
+    p = Paiement.objects.filter(encaisse_par=caissier, moyen=Paiement.Moyen.ESPECES, annule=False,
+                                encaisse_le__gt=debut, encaisse_le__lte=fin).aggregate(t=Sum("montant"), n=Count("id"))
+    r = Mouvement.objects.filter(par=caissier, type=Mouvement.Type.RECHARGE, moyen="especes",
+                                 le__gt=debut, le__lte=fin).aggregate(t=Sum("montant"), n=Count("id"))
+    return (p["t"] or 0) + (r["t"] or 0), (p["n"] or 0) + (r["n"] or 0)
+
+
+@transaction.atomic
+def cloturer_caisse(caissier, *, declare, observation=""):
+    from datetime import datetime, time as heure
+
+    from .models import ClotureCaisse
+
+    derniere = ClotureCaisse.objects.select_for_update().filter(caissier=caissier).order_by("-le").first()
+    maintenant = timezone.now()
+    debut_du_jour = timezone.make_aware(datetime.combine(timezone.localdate(), heure.min))
+    debut = derniere.le if derniere and derniere.le > debut_du_jour - timezone.timedelta(days=31) else debut_du_jour
+    attendu, n = especes_attendues(caissier, debut, maintenant)
+    return ClotureCaisse.objects.create(caissier=caissier, debut=debut, declare=declare, attendu=attendu,
+                                        nombre_operations=n, observation=(observation or "").strip()[:200])
+
+
+def recus_manquants(annee=None):
+    """Numéros de reçus sautés : le compteur est transactionnel, un trou signale une suppression en base."""
+    annee = annee or timezone.localdate().year
+    compteur = CompteurRecu.objects.filter(annee=annee).first()
+    if not compteur:
+        return []
+    prefixe = f"R-{annee}-"
+    presents = {int(n[len(prefixe):]) for n in Paiement.objects.filter(numero_recu__startswith=prefixe)
+                .values_list("numero_recu", flat=True) if n[len(prefixe):].isdigit()}
+    return [f"{prefixe}{i:06d}" for i in range(1, compteur.dernier + 1) if i not in presents][:50]

@@ -16,7 +16,7 @@ from carte.views import (CarteEleveView, CartesView, ControleView, GrandLivreVie
                          RechargeGuichetView, ReglagesPaiementMobileView, SimulateurView, VenteViewSet, WebhookWaveView)
 from scolarite.famille import (BulletinFamilleView, EnfantRubriqueView, EnfantsView, PayerEcheanceMobileView, PayerEcheanceView, RechargeFamilleView,
                                RecuFamilleView, ReglagesPorteMonnaieView, TicketFamilleView)
-from finances.views import (CaisseView, EcheancierView, RapprochementView, CaisseViewSet, FraisViewSet, ImpayesView, PaiementViewSet, RapportCaissesView,
+from finances.views import (AnomaliesCaisseView, CaisseView, ClotureCaisseView, EcheancierView, RapprochementView, CaisseViewSet, FraisViewSet, ImpayesView, PaiementViewSet, RapportCaissesView,
                             SituationView, SouscriptionViewSet)
 from scolarite.views import (AnneeScolaireViewSet, ClasseViewSet, ConfigEcoleView, EleveViewSet, InscriptionViewSet,
                               DecisionsView, LienResponsableViewSet, ReinscriptionsView, ResponsableViewSet, TableauDeBordView)
@@ -97,6 +97,8 @@ urlpatterns = [
     path("api/inscriptions/<int:pk>/situation", SituationView.as_view()),
     path("api/finances/impayes", ImpayesView.as_view()),
     path("api/finances/caisse", CaisseView.as_view()),
+    path("api/finances/clotures", ClotureCaisseView.as_view()),
+    path("api/finances/anomalies", AnomaliesCaisseView.as_view()),
     path("api/pedagogie/parametres", ParametresView.as_view()),
     path("api/compositions/planifier", PlanificationCompositionsView.as_view()),
     path("api/compositions/appliquer", AppliquerCompositionsView.as_view()),

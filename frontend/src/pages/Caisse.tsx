@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Banknote, Search, Wallet } from "lucide-react";
-import { Avatar, EnTete, Indicateur, Liste, Pastille, Section } from "@/components/design";
+import { Banknote, LockKeyhole, Search, Wallet } from "lucide-react";
+import { toast } from "sonner";
+import { Avatar, Champ, EnTete, Indicateur, Liste, Pastille, Section } from "@/components/design";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Encaissement } from "@/components/Encaissement";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { ouvrirDocument } from "@/lib/utils";
-import { api, type Page } from "@/lib/api";
+import { api, messageErreur, post, type Page } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { aujourdhui, dateHeure, fcfa, MOYENS } from "@/lib/format";
 import type { Inscription, Paiement } from "@/lib/types";
@@ -25,6 +27,7 @@ export function Caisse() {
   const { peut } = useAuth();
   const [q, setQ] = useState("");
   const [inscription, setInscription] = useState<number | null>(null);
+  const [cloture, setCloture] = useState(false);
   const { data: resultats } = useQuery({
     queryKey: ["inscriptions", "recherche", q],
     enabled: q.trim().length >= 2,
@@ -33,7 +36,8 @@ export function Caisse() {
 
   return (
     <div className="space-y-7">
-      <EnTete titre="Caisse" sousTitre="Recherchez l'élève, encaissez, remettez le reçu." />
+      <EnTete titre="Caisse" sousTitre="Recherchez l'élève, encaissez, remettez le reçu."
+        actions={peut("frais.encaisser") ? <Button variant="secondary" onClick={() => setCloture(true)}><LockKeyhole /> Clôturer ma caisse</Button> : undefined} />
       <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-carte md:p-5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -60,7 +64,51 @@ export function Caisse() {
 
       {peut("frais.rapports") ? <CaisseDuJour /> : null}
       <Encaissement inscription={inscription} ouvert={inscription !== null} fermer={() => setInscription(null)} />
+      <ClotureAveugle ouvert={cloture} fermer={() => setCloture(false)} />
     </div>
+  );
+}
+
+/** Clôture « à l'aveugle » : on compte les billets et les pièces sans voir le montant attendu. */
+function ClotureAveugle({ ouvert, fermer }: { ouvert: boolean; fermer: () => void }) {
+  const [declare, setDeclare] = useState("");
+  const [observation, setObservation] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  async function valider(e: FormEvent) {
+    e.preventDefault();
+    setEnvoi(true);
+    try {
+      const r = await post<{ ecart?: number }>("/api/finances/clotures", { declare: Number(declare.replace(/\D/g, "")), observation });
+      toast.success(r.ecart === undefined ? "Clôture enregistrée. Remettez les espèces au responsable."
+        : r.ecart === 0 ? "Clôture enregistrée : caisse juste." : `Clôture enregistrée : écart de ${fcfa(r.ecart)}.`);
+      setDeclare(""); setObservation("");
+      fermer();
+    } catch (err) {
+      toast.error(messageErreur(err));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+  return (
+    <Dialog open={ouvert} onOpenChange={(o) => !o && fermer()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Clôturer ma caisse</DialogTitle>
+          <DialogDescription>
+            Comptez les espèces que vous avez en main (frais et recharges de porte-monnaie depuis votre dernière clôture)
+            et indiquez le total. Le montant attendu ne s'affiche pas : c'est la règle d'une clôture honnête.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={valider} className="space-y-4">
+          <Champ label="Espèces comptées (FCFA)"><Input required inputMode="numeric" value={declare} onChange={(e) => setDeclare(e.target.value)} placeholder="ex. 245 000" /></Champ>
+          <Champ label="Observation (facultatif)"><Input value={observation} onChange={(e) => setObservation(e.target.value)} placeholder="ex. billet de 10 000 douteux mis de côté" /></Champ>
+          <DialogFooter>
+            <Button type="button" variant="secondary" onClick={fermer}>Retour</Button>
+            <Button type="submit" disabled={envoi || !declare.trim()}>Enregistrer la clôture</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -96,10 +144,10 @@ function CaisseDuJour() {
                 <div className="truncate font-medium">{p.eleve}</div>
                 <div className="text-xs text-muted-foreground">{p.numero_recu} · {dateHeure(p.encaisse_le)} · {MOYENS[p.moyen]} · {p.encaisse_par_nom}</div>
               </div>
-              {p.annule ? <Pastille ton="rouge">Annulé</Pastille> : null}
+              {p.annule ? <Pastille ton="rouge">Annulé</Pastille> : p.annulation_demandee_le ? <Pastille ton="or">Annulation demandée</Pastille> : null}
               <span className={p.annule ? "font-semibold text-muted-foreground line-through chiffres" : "font-semibold chiffres"}>{fcfa(p.montant)}</span>
               <Button variant="ghost" size="sm" onClick={() => ouvrirDocument(`/recus/${p.id}`)}>Reçu</Button>
-              {!p.annule && peut("frais.annuler") ? <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setAAnnuler(p)}>Annuler</Button> : null}
+              {!p.annule && (peut("frais.annuler") || peut("frais.encaisser")) ? <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setAAnnuler(p)}>Annuler</Button> : null}
             </div>
           ))}
         </Liste>

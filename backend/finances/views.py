@@ -100,13 +100,23 @@ class SituationView(APIView):
 class PaiementSerializer(serializers.ModelSerializer):
     eleve = serializers.CharField(source="inscription.eleve.__str__", read_only=True)
     encaisse_par_nom = serializers.CharField(source="encaisse_par.nom_complet", read_only=True)
+    annulation_demandee_par_nom = serializers.CharField(source="annulation_demandee_par.nom_complet", read_only=True,
+                                                        default=None)
     echeances = serializers.ListField(child=serializers.IntegerField(), write_only=True, required=False)
+    # Pour l'écran : la personne connectée ne peut valider ni son propre encaissement ni sa propre demande
+    par_moi = serializers.SerializerMethodField()
 
     class Meta:
         model = Paiement
         fields = ["id", "numero_recu", "inscription", "eleve", "montant", "moyen", "reference", "observation",
-                  "echeances", "encaisse_par_nom", "encaisse_le", "annule", "motif_annulation", "annule_le"]
-        read_only_fields = ["numero_recu", "encaisse_le", "annule", "motif_annulation", "annule_le"]
+                  "echeances", "encaisse_par_nom", "encaisse_le", "annule", "motif_annulation", "annule_le",
+                  "annulation_demandee_le", "annulation_demandee_par_nom", "par_moi"]
+        read_only_fields = ["numero_recu", "encaisse_le", "annule", "motif_annulation", "annule_le", "annulation_demandee_le"]
+
+    def get_par_moi(self, p):
+        user = getattr(self.context.get("request"), "user", None)
+        uid = getattr(user, "pk", None)
+        return {"encaisse": p.encaisse_par_id == uid, "demande": p.annulation_demandee_par_id == uid}
 
     def validate(self, attrs):
         if attrs.get("moyen") in (Paiement.Moyen.WAVE, Paiement.Moyen.ORANGE_MONEY, Paiement.Moyen.FREE_MONEY,
@@ -128,6 +138,8 @@ class PaiementViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.C
         qs = super().get_queryset()
         if inscription := self.request.query_params.get("inscription"):
             qs = qs.filter(inscription=inscription)
+        if self.request.query_params.get("annulation_demandee"):
+            qs = qs.filter(annulation_demandee_le__isnull=False, annule=False)
         return qs
 
     def create(self, request, *args, **kwargs):
@@ -146,14 +158,37 @@ class PaiementViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.C
 
     @action(detail=True, methods=["post"], permission_classes=[AbonnementValide, ModuleActif, permission("frais.annuler")])
     def annuler(self, request, pk=None):
+        from comptes.securite import journaliser
+
+        paiement = self.get_object()
+        motif = request.data.get("motif", "")
         try:
-            paiement = services.annuler_paiement(self.get_object(), motif=request.data.get("motif", ""), par=request.user)
+            if paiement.encaisse_par_id == request.user.pk and not paiement.annulation_demandee_le:
+                # Quatre yeux : son propre encaissement, on ne l'annule pas, on en demande l'annulation
+                paiement = services.demander_annulation(paiement, motif=motif, par=request.user)
+                journaliser(request, "paiement.annulation_demandee", objet=f"Reçu {paiement.numero_recu}",
+                            montant=int(paiement.montant), motif=paiement.motif_annulation)
+                return Response(self.get_serializer(paiement).data, status=status.HTTP_202_ACCEPTED)
+            paiement = services.annuler_paiement(paiement, motif=motif, par=request.user)
         except DjangoValidationError as exc:
             raise _erreur_metier(exc)
-        from comptes.securite import journaliser
         journaliser(request, "paiement.annule", objet=f"Reçu {paiement.numero_recu}" if hasattr(paiement, "numero_recu") else paiement.pk,
                     montant=int(paiement.montant), motif=paiement.motif_annulation)
         return Response(self.get_serializer(paiement).data)
+
+    @action(detail=True, methods=["post"], url_path="demander-annulation",
+            permission_classes=[AbonnementValide, ModuleActif, permission("frais.encaisser")])
+    def demander_annulation(self, request, pk=None):
+        """Un caissier signale une erreur ; un responsable (autre personne) validera l'annulation."""
+        from comptes.securite import journaliser
+
+        try:
+            paiement = services.demander_annulation(self.get_object(), motif=request.data.get("motif", ""), par=request.user)
+        except DjangoValidationError as exc:
+            raise _erreur_metier(exc)
+        journaliser(request, "paiement.annulation_demandee", objet=f"Reçu {paiement.numero_recu}",
+                    montant=int(paiement.montant), motif=paiement.motif_annulation)
+        return Response(self.get_serializer(paiement).data, status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=["get"])
     def recu(self, request, pk=None):
@@ -421,3 +456,102 @@ class EcheancierView(APIView):
             raise _erreur_metier(e)
         journaliser(request, "frais.echeancier", objet=str(inscription.eleve), total=total, echeances=len(nouvelles))
         return Response({"total": total, "echeances": EcheanceSerializer(nouvelles, many=True).data}, status=201)
+
+
+# --------------------------------------------------------------------------- #
+# Clôture de caisse à l'aveugle et contrôle des anomalies
+# --------------------------------------------------------------------------- #
+class ClotureCaisseView(APIView):
+    """
+    POST : le caissier déclare les espèces comptées ; la réponse ne révèle ni l'attendu ni l'écart
+    (sinon le prochain comptage serait « ajusté »). GET : historique avec écarts, pour qui supervise.
+    """
+
+    module_requis = Module.FRAIS
+    permission_classes = [AbonnementValide, ModuleActif, permission("caisse.superviser", "frais.encaisser")]
+
+    def get(self, request):
+        from .models import ClotureCaisse
+
+        qs = ClotureCaisse.objects.select_related("caissier")[:100]
+        return Response([{"id": c.pk, "caissier": c.caissier.nom_complet, "debut": c.debut, "le": c.le,
+                          "declare": c.declare, "attendu": c.attendu, "ecart": c.ecart,
+                          "nombre_operations": c.nombre_operations, "observation": c.observation} for c in qs])
+
+    def post(self, request):
+        from comptes.securite import journaliser
+
+        try:
+            declare = int(request.data.get("declare"))
+            if declare < 0:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise ValidationError({"declare": "Indiquez le montant compté (en FCFA)."})
+        c = services.cloturer_caisse(request.user, declare=declare, observation=request.data.get("observation", ""))
+        journaliser(request, "caisse.cloturee", objet=f"Clôture {c.pk}", declare=c.declare, ecart=c.ecart)
+        reponse = {"id": c.pk, "le": c.le, "declare": c.declare, "nombre_operations": c.nombre_operations}
+        if request.user.a_permission("caisse.superviser"):
+            reponse.update(attendu=c.attendu, ecart=c.ecart)
+        return Response(reponse, status=status.HTTP_201_CREATED)
+
+
+class AnomaliesCaisseView(APIView):
+    """
+    Indicateurs par caissier sur une période (?du&au) : annulations, demandes, écarts de clôture,
+    encaissements hors horaires ; plus les numéros de reçus manquants. Signale, ne juge pas.
+    """
+
+    module_requis = Module.FRAIS
+    permission_classes = [AbonnementValide, ModuleActif, permission("caisse.superviser")]
+    OUVERTURE, FERMETURE = 7, 19
+
+    def get(self, request):
+        from .models import ClotureCaisse
+
+        jour = timezone.localdate()
+        try:
+            du = date.fromisoformat(request.query_params.get("du") or (jour - timezone.timedelta(days=30)).isoformat())
+            au = date.fromisoformat(request.query_params.get("au") or jour.isoformat())
+        except ValueError:
+            raise ValidationError({"detail": "Dates invalides (AAAA-MM-JJ)."})
+        lignes = defaultdict(lambda: {"encaissements": 0, "total": 0, "annules": 0, "montant_annule": 0, "demandes": 0,
+                                      "hors_horaires": 0, "clotures": 0, "ecart_cumule": 0, "manque": 0})
+        noms = {}
+        for p in Paiement.objects.filter(encaisse_le__date__gte=du, encaisse_le__date__lte=au).select_related(
+                "encaisse_par", "annulation_demandee_par"):
+            l = lignes[p.encaisse_par_id]
+            noms[p.encaisse_par_id] = p.encaisse_par.nom_complet
+            l["encaissements"] += 1
+            l["total"] += p.montant
+            if p.annule:
+                l["annules"] += 1
+                l["montant_annule"] += p.montant
+            local = timezone.localtime(p.encaisse_le)
+            if local.hour < self.OUVERTURE or local.hour >= self.FERMETURE or local.isoweekday() == 7:
+                l["hors_horaires"] += 1
+            if p.annulation_demandee_par_id:
+                lignes[p.annulation_demandee_par_id]["demandes"] += 1
+                noms[p.annulation_demandee_par_id] = p.annulation_demandee_par.nom_complet
+        for c in ClotureCaisse.objects.filter(le__date__gte=du, le__date__lte=au).select_related("caissier"):
+            l = lignes[c.caissier_id]
+            noms[c.caissier_id] = c.caissier.nom_complet
+            l["clotures"] += 1
+            l["ecart_cumule"] += c.ecart
+            l["manque"] += max(0, -c.ecart)
+        resultat = []
+        for uid, l in lignes.items():
+            alertes = []
+            taux = l["annules"] / l["encaissements"] if l["encaissements"] else 0
+            if l["annules"] >= 2 and taux > 0.05:
+                alertes.append(f"{round(taux * 100)} % de ses encaissements annulés")
+            if l["manque"]:
+                alertes.append(f"{l['manque']:,} FCFA manquants aux clôtures".replace(",", " "))
+            if l["hors_horaires"]:
+                alertes.append(f"{l['hors_horaires']} encaissement(s) hors horaires ou le dimanche")
+            if l["encaissements"] and not l["clotures"]:
+                alertes.append("Aucune clôture de caisse sur la période")
+            resultat.append({"caissier": noms.get(uid, "?"), **l, "taux_annulation": round(taux * 100, 1), "alertes": alertes})
+        resultat.sort(key=lambda r: (-len(r["alertes"]), -r["total"]))
+        return Response({"du": du, "au": au, "caissiers": resultat, "recus_manquants": services.recus_manquants(),
+                         "annulations_en_attente": Paiement.objects.filter(annulation_demandee_le__isnull=False,
+                                                                           annule=False).count()})

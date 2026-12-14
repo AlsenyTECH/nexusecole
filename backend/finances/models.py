@@ -152,6 +152,10 @@ class Paiement(models.Model):
     annule_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                                    related_name="paiements_annules")
     annule_le = models.DateTimeField(null=True, blank=True)
+    # Règle des quatre yeux : qui a encaissé ne peut pas annuler seul ; il en fait la demande
+    annulation_demandee_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                                related_name="annulations_demandees")
+    annulation_demandee_le = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-encaisse_le", "-id"]
@@ -177,3 +181,25 @@ class CompteurRecu(models.Model):
 
     annee = models.PositiveSmallIntegerField(primary_key=True)
     dernier = models.PositiveIntegerField(default=0)
+
+
+class ClotureCaisse(models.Model):
+    """
+    Clôture « à l'aveugle » : le caissier compte ses espèces et déclare le montant sans voir ce que le
+    système attend. L'écart (déclaré − attendu) n'est visible que des personnes qui supervisent la caisse.
+    """
+
+    caissier = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="clotures")
+    debut = models.DateTimeField(help_text="Début de la période couverte (clôture précédente ou début de journée)")
+    le = models.DateTimeField(auto_now_add=True)
+    declare = models.PositiveIntegerField(help_text="Espèces comptées par le caissier")
+    attendu = models.PositiveIntegerField(help_text="Espèces encaissées selon les reçus et recharges")
+    nombre_operations = models.PositiveIntegerField(default=0)
+    observation = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-le", "-id"]
+
+    @property
+    def ecart(self):
+        return self.declare - self.attendu

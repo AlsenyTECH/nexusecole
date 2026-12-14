@@ -171,7 +171,8 @@ function Finances({ inscription }: { inscription: number }) {
                 {p.annule ? <Pastille ton="rouge">Annulé</Pastille> : null}
                 <span className={p.annule ? "font-semibold text-muted-foreground line-through chiffres" : "font-semibold chiffres"}>{fcfa(p.montant)}</span>
                 <Button variant="ghost" size="sm" onClick={() => ouvrirDocument(`/recus/${p.id}`)}>Reçu</Button>
-                {!p.annule && peut("frais.annuler") ? <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setAAnnuler(p)}>Annuler</Button> : null}
+                {!p.annule && p.annulation_demandee_le ? <Pastille ton="or">Annulation demandée</Pastille> : null}
+                {!p.annule && (peut("frais.annuler") || peut("frais.encaisser")) ? <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setAAnnuler(p)}>Annuler</Button> : null}
               </div>
             ))}
           </Liste>
@@ -182,18 +183,27 @@ function Finances({ inscription }: { inscription: number }) {
   );
 }
 
+/**
+ * Annulation à deux signatures : qui a encaissé (ou un caissier sans droit d'annuler) en fait la demande ;
+ * une autre personne ayant le droit « frais.annuler » la valide. Le serveur fait respecter la règle.
+ */
 export function Annulation({ paiement, fermer }: { paiement: Paiement | null; fermer: () => void }) {
   const rafraichir = useRafraichir();
+  const { peut } = useAuth();
   const [motif, setMotif] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const demandee = !!paiement?.annulation_demandee_le;
+  const valide = peut("frais.annuler") && !paiement?.par_moi?.encaisse && !paiement?.par_moi?.demande;
+  useEffect(() => setMotif(paiement?.motif_annulation ?? ""), [paiement]);
   async function valider(e: FormEvent) {
     e.preventDefault();
     if (!paiement) return;
     setEnvoi(true);
     try {
-      await post(`/api/paiements/${paiement.id}/annuler`, { motif });
-      toast.success(`Reçu ${paiement.numero_recu} annulé`);
-      rafraichir("situation", "paiements", "tableau-de-bord", "impayes", "caisse");
+      const r = await post<Paiement>(`/api/paiements/${paiement.id}/${valide ? "annuler" : "demander-annulation"}`, { motif });
+      if (r.annule) toast.success(`Reçu ${paiement.numero_recu} annulé`);
+      else toast.success("Demande enregistrée : une autre personne habilitée doit valider l'annulation.");
+      rafraichir("situation", "paiements", "tableau-de-bord", "impayes", "caisse", "controle-caisse");
       setMotif("");
       fermer();
     } catch (err) {
@@ -206,16 +216,21 @@ export function Annulation({ paiement, fermer }: { paiement: Paiement | null; fe
     <Dialog open={!!paiement} onOpenChange={(o) => !o && fermer()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Annuler le reçu {paiement?.numero_recu}</DialogTitle>
+          <DialogTitle>{valide ? "Annuler" : "Demander l'annulation du"} reçu {paiement?.numero_recu}</DialogTitle>
           <DialogDescription>
-            Le paiement de {fcfa(paiement?.montant)} restera visible comme « annulé » avec votre nom et le motif. Cette action est définitive.
+            {valide
+              ? `Le paiement de ${fcfa(paiement?.montant)} restera visible comme « annulé » avec votre nom et le motif. Cette action est définitive.`
+              : "Règle des quatre yeux : la personne qui encaisse n'annule jamais seule. Votre demande sera validée par un autre responsable."}
+            {demandee ? ` Demandée par ${paiement?.annulation_demandee_par_nom}.` : ""}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={valider} className="space-y-4">
           <Champ label="Motif"><Input required value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="ex. Erreur de montant, doublon…" /></Champ>
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={fermer}>Retour</Button>
-            <Button type="submit" variant="destructive" disabled={envoi}>Annuler le paiement</Button>
+            <Button type="submit" variant="destructive" disabled={envoi || (demandee && !valide)}>
+              {valide ? "Annuler le paiement" : demandee ? "Déjà demandée" : "Demander l'annulation"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

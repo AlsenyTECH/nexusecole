@@ -20,8 +20,9 @@ CATALOGUE = {
     "services.gerer": ("Frais scolaires", "Inscrire les élèves aux services (transport, cantine, études…)"),
     "frais.parametrer": ("Frais scolaires", "Gérer la grille des frais"),
     "frais.encaisser": ("Frais scolaires", "Encaisser un paiement et émettre un reçu"),
-    "frais.annuler": ("Frais scolaires", "Annuler un paiement"),
+    "frais.annuler": ("Frais scolaires", "Valider l'annulation d'un paiement (jamais un paiement qu'on a soi-même encaissé)"),
     "frais.rapports": ("Frais scolaires", "Voir les impayés et la caisse"),
+    "caisse.superviser": ("Frais scolaires", "Contrôler les caisses : écarts de clôture, annulations, anomalies"),
     # Carte scolaire et porte-monnaie
     "cartes.gerer": ("Carte et porte-monnaie", "Photos, impression, réémission et désactivation des cartes"),
     "acces.controler": ("Carte et porte-monnaie", "Contrôler les cartes à l'entrée (école et activités)"),

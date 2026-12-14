@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, Store, UserCheck, UsersRound } from "lucide-react";
+import { AlertTriangle, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -47,6 +47,7 @@ import { Securite } from "@/pages/Securite";
 import { Messages } from "@/pages/Messages";
 import { Rapprochement } from "@/pages/Rapprochement";
 import { Verification } from "@/pages/Verification";
+import { ControleCaisse } from "@/pages/ControleCaisse";
 import { useLocation } from "react-router-dom";
 
 export function EcoleApp() {
@@ -146,6 +147,7 @@ export function EcoleApp() {
         { vers: "/impayes", libelle: "Impayés et relances", court: "Impayés", icone: AlertTriangle, visible: frais && peut("frais.rapports") },
         { vers: "/rapprochement", libelle: "Rapprochement Wave / OM", icone: ArrowLeftRight, visible: frais && peut("frais.encaisser") },
         { vers: "/recettes", libelle: "Recettes de la journée", icone: ReceiptText, visible: frais && peut("frais.rapports") },
+        { vers: "/controle-caisse", libelle: "Contrôle des caisses", icone: ShieldCheck, visible: frais && peut("caisse.superviser") },
         { vers: "/frais", libelle: "Grille des frais", icone: Wallet, visible: frais && peut("frais.voir") },
         { vers: "/vente", libelle: "Cantine et boutique", court: "Vente", icone: Store, visible: carte && peut("ventes.encaisser") },
         { vers: "/caisses", libelle: "Caisses et guichets", icone: Store, visible: carte && peut("ventes.parametrer") },
@@ -207,6 +209,7 @@ export function EcoleApp() {
         <Route path="activites" element={<Activites />} />
         <Route path="caisses" element={<PointsDeVente />} />
         <Route path="recettes" element={<RapportCaisses />} />
+        <Route path="controle-caisse" element={<ControleCaisse />} />
         <Route path="personnel" element={<Navigate to="/equipe?onglet=personnel" replace />} />
         <Route path="roles" element={<Navigate to="/equipe?onglet=roles" replace />} />
         <Route path="securite" element={<Securite />} />

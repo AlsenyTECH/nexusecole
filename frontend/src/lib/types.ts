@@ -43,6 +43,8 @@ export type Situation = {
 export type Paiement = {
   id: number; numero_recu: string; inscription: number; eleve: string; montant: number; moyen: string; reference: string;
   observation: string; encaisse_par_nom: string; encaisse_le: string; annule: boolean; motif_annulation: string; annule_le: string | null;
+  annulation_demandee_le?: string | null; annulation_demandee_par_nom?: string | null;
+  par_moi?: { encaisse: boolean; demande: boolean };
 };
 export type Frais = {
   id: number; annee: number; libelle: string; categorie: string; montant: number; periodicite: "unique" | "mensuel";

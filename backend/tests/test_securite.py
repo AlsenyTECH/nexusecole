@@ -116,8 +116,8 @@ class JournalEtExportTests(BaseFinances):
     def test_connexions_et_annulations_journalisees(self):
         self.connexion(HOTE_A, "dir@a.sn", "mauvais")
         insc = self.inscrire()
-        pid = self.dir.post("/api/paiements", {"inscription": insc, "montant": 25_000, "moyen": "especes"},
-                            format="json").json()["id"]
+        pid = self.caisse.post("/api/paiements", {"inscription": insc, "montant": 25_000, "moyen": "especes"},
+                               format="json").json()["id"]
         self.dir.post(f"/api/paiements/{pid}/annuler", {"motif": "Erreur"}, format="json")
         actions = [j["action"] for j in self.dir.get("/api/journal-actions").json()["results"]]
         for a in ("connexion.echec", "connexion.reussie", "paiement.annule"):
