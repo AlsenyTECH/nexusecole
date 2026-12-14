@@ -184,6 +184,21 @@ TRAITEMENTS = [
      "donnees": "Allergies, traitements, personne à prévenir", "base_legale": "Intérêt vital de l'élève, consentement des parents",
      "destinataires": "Direction, vie scolaire", "conservation": "Durée de la scolarité, supprimées au départ de l'élève",
      "mesures": "Donnée sensible chiffrée (AES-256-GCM, clé par école hors base)"},
+    {"finalite": "Sécurité à la sortie de l'école (remise de l'enfant)", "personnes": "Élèves, parents, personnes autorisées",
+     "donnees": "Identité, lien, téléphone, numéro de pièce et photo des personnes autorisées ; heure et bénéficiaire de chaque sortie",
+     "base_legale": "Intérêt vital de l'élève et consentement des parents", "destinataires": "Direction, surveillants au portail, parents de l'élève",
+     "conservation": "Autorisations : durée de la scolarité ; journal des sorties : l'année scolaire puis un an",
+     "mesures": "Téléphone et pièce chiffrés ; codes de sortie à usage unique gardés sous forme d'empreinte HMAC, bloqués après 5 erreurs"},
+    {"finalite": "Vie scolaire : incidents, sanctions et mérites", "personnes": "Élèves",
+     "donnees": "Faits, gravité, sanction, date, auteur du signalement interne", "base_legale": "Mission éducative et règlement intérieur",
+     "destinataires": "Direction, vie scolaire, enseignants de la classe, parents de l'élève",
+     "conservation": "L'année scolaire ; effacés à la fin de l'année suivante (pas de « casier » à vie)",
+     "mesures": "Description chiffrée (AES-256-GCM) ; accès limité aux classes de chacun"},
+    {"finalite": "Signalement anonyme du harcèlement et des violences", "personnes": "Auteurs anonymes, personnes citées",
+     "donnees": "Récit libre, lieu, personnes citées ; aucune donnée sur l'auteur (ni compte, ni adresse IP)",
+     "base_legale": "Protection de l'enfance", "destinataires": "Personnes habilitées par la direction uniquement",
+     "conservation": "Deux ans après la clôture, sauf procédure en cours",
+     "mesures": "Contenu chiffré ; code de suivi connu du seul auteur (empreinte HMAC en base) ; consultation journalisée"},
     {"finalite": "Relation avec les familles (contacts, espace parents, messages)", "personnes": "Parents et tuteurs",
      "donnees": "Identité, téléphones, e-mail, profession, adresse, lien de parenté",
      "base_legale": "Contrat de scolarité", "destinataires": "Direction, secrétariat, caisse ; prestataire SMS/WhatsApp pour l'envoi",
@@ -213,13 +228,14 @@ class RegistreTraitementsView(APIView):
 
     def get(self, request):
         from scolarite.models import Eleve, Responsable
+        from viescolaire.models import DossierSante
 
         ecole = request.tenant
         return Response({
             "responsable": {"nom": ecole.nom, "ville": ecole.ville, "telephone": ecole.telephone},
             "traitements": TRAITEMENTS,
             "volumes": {"eleves": Eleve.objects.count(), "parents": Responsable.objects.count(),
-                        "dossiers_sante": Eleve.objects.exclude(informations_medicales="").count()},
+                        "dossiers_sante": Eleve.objects.exclude(informations_medicales="").count() + DossierSante.objects.count()},
             "hebergement": "Données hébergées hors du Sénégal (fournisseur cloud) : transfert à déclarer à la CDP.",
             "droits": ["Accès : toute personne peut obtenir copie de ses données auprès de la direction.",
                        "Rectification : les erreurs sont corrigées par le secrétariat.",

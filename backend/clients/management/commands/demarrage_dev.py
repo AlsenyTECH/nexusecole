@@ -49,6 +49,8 @@ class Command(BaseCommand):
             self.stdout.write("  Planification : devoirs annoncés et calendrier des compositions du lycée.")
         if demo.remplir_messages(ecole_demo):
             self.stdout.write("  Messages : reçus, absences et relances prêts dans la boîte d'envoi.")
+        if demo.remplir_vie_scolaire(ecole_demo):
+            self.stdout.write("  Vie scolaire : sorties, dossier santé, infirmerie, discipline et un signalement anonyme.")
         if demo.remplir_ia(ecole_demo):
             self.stdout.write("  Aide à la décision : alerte de décrochage et appréciations de la 6e A à relire.")
         try:  # simple confort de démo : un échec ne doit jamais empêcher le serveur de démarrer

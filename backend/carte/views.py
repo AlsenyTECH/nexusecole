@@ -55,10 +55,17 @@ def photo_data_url(eleve):
     return f"data:{p.type_mime};base64,{base64.b64encode(bytes(p.image)).decode()}" if p else None
 
 
+def _alerte_sante(eleve):
+    """Consigne courte du dossier médical (allergie, asthme…) : affichée au portail et à la cantine."""
+    from viescolaire.services import alerte_sante
+    return alerte_sante(eleve)
+
+
 def resume_eleve(eleve, inscription=None):
     inscription = inscription or services.inscription_courante(eleve)
     return {"id": eleve.pk, "prenom": eleve.prenom, "nom": eleve.nom, "matricule": eleve.matricule, "ien": eleve.ien,
-            "classe": inscription.classe.nom if inscription else None, "photo": photo_data_url(eleve)}
+            "classe": inscription.classe.nom if inscription else None, "photo": photo_data_url(eleve),
+            "alerte_sante": _alerte_sante(eleve)}
 
 
 # --------------------------------------------------------------------------- #

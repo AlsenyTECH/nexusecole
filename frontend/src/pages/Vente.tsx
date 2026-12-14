@@ -4,6 +4,7 @@ import { Lock, Minus, Plus, ShoppingBasket, Store, X } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Choix, EnTete, Liste, Pastille, Section } from "@/components/design";
 import { Scanner } from "@/components/Scanner";
+import { AlerteSante, type AlerteSanteT } from "@/components/VieScolaire";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,7 @@ export type PointDeVente = {
 };
 type Client = {
   qr: string; solde: number; bloque: boolean; plafond_restant: number | null;
-  eleve: { id: number; prenom: string; nom: string; classe: string | null; photo: string | null };
+  eleve: { id: number; prenom: string; nom: string; classe: string | null; photo: string | null; alerte_sante?: AlerteSanteT };
 };
 type Vente = { id: number; eleve_nom: string; montant: number; lignes: { nom: string; quantite: number }[]; par_nom: string; le: string; annulee_le: string | null };
 
@@ -108,6 +109,7 @@ export function PointVente() {
                 <div className="text-sm text-muted-foreground">{client.eleve.classe} · solde <b className="text-foreground">{fcfa(client.solde)}</b>
                   {client.plafond_restant !== null ? ` · encore ${fcfa(client.plafond_restant)} aujourd'hui` : ""}</div>
                 {client.bloque ? <Pastille ton="rouge"><Lock className="size-3" /> Carte bloquée</Pastille> : null}
+                <AlerteSante alerte={client.eleve.alerte_sante} className="mt-2" />
               </div>
               <Button variant="ghost" size="icon" onClick={() => setClient(null)} aria-label="Changer d'élève"><X /></Button>
             </div>

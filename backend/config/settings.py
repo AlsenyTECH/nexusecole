@@ -68,6 +68,7 @@ TENANT_APPS = [
     "activites",
     "messagerie",
     "ia",
+    "viescolaire",
 ]
 
 INSTALLED_APPS = SHARED_APPS + [app for app in TENANT_APPS if app not in SHARED_APPS]
@@ -128,6 +129,7 @@ REST_FRAMEWORK = {
         "connexion": os.environ.get("THROTTLE_CONNEXION", "10/min"),
         "verification": "30/min",
         "ia": "20/hour",
+        "signalement": os.environ.get("THROTTLE_SIGNALEMENT", "6/hour"),
     },
 }
 

@@ -39,6 +39,13 @@ CATALOGUE = {
     "conseils.rouvrir": ("Pédagogie", "Rouvrir un conseil de classe tenu (annule les bulletins émis)"),
     "absences.saisir": ("Pédagogie", "Faire l'appel et saisir les absences"),
     "emploi_du_temps.gerer": ("Pédagogie", "Construire l'emploi du temps des classes"),
+    # Vie scolaire : sécurité des enfants
+    "sorties.controler": ("Vie scolaire", "Remettre les élèves à la sortie (personnes autorisées, codes, journal des sorties)"),
+    "sante.voir": ("Vie scolaire", "Consulter le dossier médical complet des élèves et le cahier d'infirmerie"),
+    "sante.gerer": ("Vie scolaire", "Tenir le dossier médical et le cahier d'infirmerie"),
+    "discipline.voir": ("Vie scolaire", "Voir les incidents et les mérites des élèves"),
+    "discipline.saisir": ("Vie scolaire", "Signaler un incident ou attribuer un mérite"),
+    "signalements.traiter": ("Vie scolaire", "Lire et traiter les signalements anonymes (harcèlement, violences)"),
     # Communication
     "messages.envoyer": ("Communication", "Voir la boîte d'envoi WhatsApp/SMS et relancer les familles"),
     # Administration
@@ -54,14 +61,15 @@ ROLES_ORIGINE = {
     Role.DIRECTEUR: ("Directeur", "Tous les droits, y compris ceux ajoutés plus tard.", []),
     Role.SECRETAIRE: ("Secrétariat", "Dossiers des élèves, familles et inscriptions.", [
         "eleves.voir", "classes.toutes", "eleves.gerer", "responsables.gerer", "inscriptions.gerer", "frais.voir", "notes.voir",
-        "services.gerer", "cartes.gerer", "portefeuille.voir", "messages.envoyer"]),
+        "services.gerer", "cartes.gerer", "portefeuille.voir", "messages.envoyer", "sorties.controler", "discipline.voir"]),
     Role.COMPTABLE: ("Comptable / Caissier", "Encaissements, reçus et impayés.", [
         "eleves.voir", "classes.toutes", "frais.voir", "frais.encaisser", "frais.rapports",
         "services.gerer", "portefeuille.voir", "portefeuille.recharger", "ventes.encaisser", "messages.envoyer"]),
     Role.ENSEIGNANT: ("Enseignant", "Ses classes : notes, appel, emploi du temps.", [
-        "eleves.voir", "notes.voir", "notes.saisir", "absences.saisir"]),
+        "eleves.voir", "notes.voir", "notes.saisir", "absences.saisir", "discipline.voir", "discipline.saisir"]),
     Role.SURVEILLANT: ("Surveillant", "Les classes qui lui sont affectées : appel, notes, contrôle des cartes.", [
-        "eleves.voir", "notes.voir", "notes.saisir", "absences.saisir", "acces.controler"]),
+        "eleves.voir", "notes.voir", "notes.saisir", "absences.saisir", "acces.controler",
+        "sorties.controler", "discipline.voir", "discipline.saisir"]),
 }
 
 # Le directeur a toujours toutes les permissions : il ne peut pas se bloquer lui-même.

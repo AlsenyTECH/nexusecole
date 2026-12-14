@@ -67,7 +67,8 @@ class EnfantRubriqueView(BaseFamille):
 
     MODULES = {"notes": Module.NOTES, "a-venir": Module.NOTES, "bulletins": Module.NOTES,
                "emploi-du-temps": Module.NOTES, "scolarite": Module.FRAIS, "absences": Module.ABSENCES,
-               "porte-monnaie": Module.CARTE, "activites": Module.ACTIVITES}
+               "porte-monnaie": Module.CARTE, "activites": Module.ACTIVITES,
+               "sorties": Module.PARENTS, "sante": Module.PARENTS, "vie-scolaire": Module.PARENTS}
 
     def get(self, request, pk, rubrique):
         if rubrique not in self.MODULES:
@@ -77,10 +78,49 @@ class EnfantRubriqueView(BaseFamille):
         eleve = self.eleve(pk)
         if rubrique == "porte-monnaie":  # la carte ne dépend pas de l'inscription
             return Response(self.porte_monnaie(eleve))
+        if rubrique in ("sorties", "sante"):
+            return Response(getattr(self, rubrique)(eleve))
         insc = inscription_courante(eleve)
         if insc is None:
             return Response(None)
         return Response(getattr(self, rubrique.replace("-", "_"))(insc))
+
+    def sorties(self, eleve):
+        """Qui peut venir chercher l'enfant, les codes du jour et l'historique des sorties."""
+        from viescolaire.models import CodeSortie
+        from viescolaire.views import personne_json
+
+        lien = eleve.liens.filter(responsable__utilisateur=self.request.user).first()
+        aujourd_hui = timezone.localdate()
+        return {
+            "peut_creer_un_code": bool(lien and lien.peut_recuperer),
+            "sortie_autonome": eleve.sortie_autonome,
+            "responsables": [{"nom": str(l.responsable), "lien": l.get_lien_display()}
+                             for l in eleve.liens.select_related("responsable") if l.peut_recuperer],
+            "personnes": [personne_json(p, complet=False) for p in eleve.personnes_autorisees.all() if p.valable],
+            "codes": [{"id": c.pk, "porteur": c.porteur, "lien": c.lien, "jour": c.jour, "utilise_le": c.utilise_le}
+                      for c in CodeSortie.objects.filter(eleve=eleve, jour__gte=aujourd_hui, annule_le__isnull=True)],
+            "remises": [{"id": r.pk, "le": r.le, "mode": r.mode, "mode_libelle": r.get_mode_display(), "remis_a": r.remis_a,
+                         "lien": r.lien} for r in eleve.remises.all()[:30]],
+        }
+
+    def sante(self, eleve):
+        """Le parent relit ce que l'école sait de la santé de son enfant (droit d'accès) et les passages à l'infirmerie."""
+        from viescolaire.views import dossier_json
+
+        d = dossier_json(eleve)
+        d.pop("maj_par", None)
+        d["visites"] = [{"le": v.le, "motif": v.motif, "soins": v.soins, "suite": v.get_suite_display()}
+                        for v in eleve.visites_infirmerie.all()[:20]]
+        return d
+
+    def vie_scolaire(self, insc):
+        from viescolaire import services as vie
+
+        faits = [{"date": f.date, "nature": f.nature, "points": f.points, "description": f.description,
+                  "categorie": (vie.INCIDENTS if f.nature == "incident" else vie.MERITES).get(f.categorie, f.categorie),
+                  "sanction": f.get_sanction_display() if f.sanction else ""} for f in insc.faits.all()]
+        return {**vie.bilan(insc), "faits": faits}
 
     def porte_monnaie(self, eleve):
         from carte import paiement_mobile, services as cartes
@@ -343,3 +383,53 @@ class PayerEcheanceView(BaseFamille):
                                                encaisse_par=request.user, echeances=[e.pk],
                                                observation="Payé par le parent depuis l'application"))
         return Response({"paiement": p.pk, "numero_recu": p.numero_recu}, status=201)
+
+
+class CodeSortieFamilleView(BaseFamille):
+    """
+    POST {porteur, lien?, jour?} : le parent crée un code à usage unique pour la personne qui viendra chercher l'enfant.
+    Le code n'est renvoyé qu'ici, une seule fois. DELETE /<code> : l'annuler tant qu'il n'a pas servi.
+    """
+
+    def post(self, request, pk):
+        from datetime import date
+
+        from viescolaire import services as vie
+
+        eleve = self.eleve(pk)
+        lien = eleve.liens.filter(responsable__utilisateur=request.user).first()
+        if not (lien and lien.peut_recuperer):
+            raise PermissionDenied("Vous ne pouvez pas autoriser une sortie pour cet élève. Contactez la direction.")
+        try:
+            jour = date.fromisoformat(str(request.data.get("jour"))) if request.data.get("jour") else timezone.localdate()
+        except ValueError:
+            raise NotFound("Date invalide.")
+        c, code = _metier(lambda: vie.creer_code(eleve, request.data.get("porteur"), request.data.get("lien"), jour, request.user))
+        return Response({"id": c.pk, "code": code, "porteur": c.porteur, "jour": c.jour}, status=201)
+
+    def delete(self, request, pk, code):
+        from viescolaire.models import CodeSortie
+
+        c = get_object_or_404(CodeSortie, pk=code, eleve=self.eleve(pk), utilise_le__isnull=True, annule_le__isnull=True)
+        c.annule_le = timezone.now()
+        c.save(update_fields=["annule_le"])
+        return Response(status=204)
+
+
+class NotificationsFamilleView(BaseFamille):
+    """GET : les derniers messages de l'école pour ses enfants ; POST : tout marquer comme lu (arrête l'envoi par SMS)."""
+
+    def _messages(self, request):
+        from messagerie.models import Message
+        return Message.objects.filter(eleve__in=eleves_suivis(request.user)).select_related("eleve")
+
+    def get(self, request):
+        qs = self._messages(request)
+        return Response({"non_lus": qs.filter(lu_le__isnull=True).count(),
+                         "messages": [{"id": m.pk, "type": m.type, "type_libelle": m.get_type_display(), "texte": m.texte,
+                                       "eleve": m.eleve_id, "eleve_prenom": m.eleve.prenom, "urgent": m.urgent,
+                                       "cree_le": m.cree_le, "lu": m.lu_le is not None} for m in qs[:40]]})
+
+    def post(self, request):
+        n = self._messages(request).filter(lu_le__isnull=True).update(lu_le=timezone.now())
+        return Response({"lus": n})

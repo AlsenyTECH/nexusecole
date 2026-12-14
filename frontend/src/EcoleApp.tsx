@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound } from "lucide-react";
+import { AlertTriangle, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -51,6 +51,10 @@ import { ControleCaisse } from "@/pages/ControleCaisse";
 import { Certificat } from "@/pages/Certificat";
 import { ProtectionDonnees } from "@/pages/ProtectionDonnees";
 import { VerificationCertificat } from "@/pages/VerificationCertificat";
+import { Sorties } from "@/pages/Sorties";
+import { Infirmerie } from "@/pages/Infirmerie";
+import { Discipline } from "@/pages/Discipline";
+import { Signalements, Signaler } from "@/pages/Signalements";
 import { useLocation } from "react-router-dom";
 
 export function EcoleApp() {
@@ -71,6 +75,8 @@ export function EcoleApp() {
   // Vérification d'un bulletin par QR code : publique, sans connexion.
   if (pathname.startsWith("/verifier/")) return <Routes><Route path="/verifier/:code" element={<Verification />} /></Routes>;
   if (pathname.startsWith("/verifier-certificat/")) return <Routes><Route path="/verifier-certificat/:code" element={<VerificationCertificat />} /></Routes>;
+  // Signalement anonyme : public, et jamais lié au compte éventuellement connecté sur cet appareil
+  if (pathname === "/signaler") return <Routes><Route path="/signaler" element={<Signaler />} /></Routes>;
   if (isError) return <div className="grid min-h-dvh place-items-center p-6 text-center text-muted-foreground">Établissement introuvable.</div>;
   // Monnaie et indicatif du pays : fixés avant le premier affichage des montants
   if (config) definirPays(config);
@@ -143,6 +149,10 @@ export function EcoleApp() {
       liens: [
         { vers: "/appel", libelle: "Appel et absences", court: "Appel", icone: UserCheck, visible: absences && peut("absences.saisir") },
         { vers: "/controle", libelle: "Contrôle à l'entrée", court: "Contrôle", icone: ScanLine, visible: carte && peut("acces.controler") },
+        { vers: "/sorties", libelle: "Sorties (remise des élèves)", court: "Sorties", icone: DoorOpen, visible: peut("sorties.controler") },
+        { vers: "/discipline", libelle: "Discipline et mérites", court: "Discipline", icone: Scale, visible: peut("discipline.voir") },
+        { vers: "/infirmerie", libelle: "Infirmerie", icone: HeartPulse, visible: peut("sante.voir") },
+        { vers: "/signalements", libelle: "Signalements anonymes", icone: Megaphone, visible: peut("signalements.traiter") },
       ],
     },
     {
@@ -177,7 +187,7 @@ export function EcoleApp() {
         element={
           <Layout
             groupes={groupes}
-            bas={["/", "/controle", "/vente", "/notes", "/appel", "/eleves", "/caisse", "/impayes"]}
+            bas={["/", "/controle", "/sorties", "/vente", "/notes", "/appel", "/eleves", "/caisse", "/impayes"]}
             marque={{ nom: config.nom, sousTitre: config.ville || "Espace établissement", logo: config.logo_url || undefined }}
             utilisateur={{ prenom: moi.prenom, nom: moi.nom || moi.email, detail: moi.role_nom || ROLES[moi.role] || moi.role }}
             deconnecter={deconnecter}
@@ -216,6 +226,10 @@ export function EcoleApp() {
         <Route path="caisses" element={<PointsDeVente />} />
         <Route path="recettes" element={<RapportCaisses />} />
         <Route path="controle-caisse" element={<ControleCaisse />} />
+        <Route path="sorties" element={<Sorties />} />
+        <Route path="infirmerie" element={<Infirmerie />} />
+        <Route path="discipline" element={<Discipline />} />
+        <Route path="signalements" element={<Signalements />} />
         <Route path="donnees-personnelles" element={<ProtectionDonnees />} />
         <Route path="personnel" element={<Navigate to="/equipe?onglet=personnel" replace />} />
         <Route path="roles" element={<Navigate to="/equipe?onglet=roles" replace />} />

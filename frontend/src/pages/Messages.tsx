@@ -16,11 +16,13 @@ type Message = {
   statut: "en_attente" | "envoye" | "simule" | "echec"; erreur: string; cree_le: string; envoye_le: string | null; lien_whatsapp: string;
 };
 type Reglages = {
-  envoi_recu: boolean; envoi_absence: boolean; envoi_evaluation: boolean; canal: string; signature: string;
+  envoi_recu: boolean; envoi_absence: boolean; envoi_evaluation: boolean; envoi_sortie: boolean; envoi_infirmerie: boolean;
+  envoi_discipline: boolean; delai_escalade: number; canal: string; signature: string;
   fournisseurs: Record<string, boolean>;
 };
 
-const TYPES: Record<string, string> = { recu: "Reçu", absence: "Absence", relance: "Relance", evaluation: "Évaluation", annonce: "Annonce" };
+const TYPES: Record<string, string> = { recu: "Reçu", absence: "Absence", relance: "Relance", evaluation: "Évaluation", annonce: "Annonce",
+  sortie: "Sortie", sante: "Infirmerie", discipline: "Vie scolaire" };
 const STATUTS: Record<Message["statut"], [string, "vert" | "rouge" | "or" | "gris"]> = {
   envoye: ["Envoyé", "vert"], simule: ["À envoyer", "or"], en_attente: ["En attente", "gris"], echec: ["Échec", "rouge"],
 };
@@ -70,7 +72,10 @@ export function Messages() {
           <div className="grid gap-4 p-4 sm:grid-cols-2">
             {([["envoi_recu", "Reçu de paiement", "Dès qu'un paiement est encaissé (caisse, Wave, relevé)"],
                ["envoi_absence", "Absence ou retard", "Le jour même, à la fin de l'appel"],
-               ["envoi_evaluation", "Devoirs et compositions", "Rappel aux familles des évaluations à venir"]] as const).map(([cle, titre, aide]) => (
+               ["envoi_evaluation", "Devoirs et compositions", "Rappel aux familles des évaluations à venir"],
+               ["envoi_sortie", "Sortie de l'école", "« Remis à … à 17 h 42 », dès que l'enfant quitte l'école"],
+               ["envoi_infirmerie", "Infirmerie", "À chaque passage, sans le motif médical dans le message"],
+               ["envoi_discipline", "Incidents et mérites", "Quand un fait est enregistré pour l'élève"]] as const).map(([cle, titre, aide]) => (
               <label key={cle} className="flex items-start justify-between gap-3 rounded-xl border p-3">
                 <span><span className="block font-medium">{titre}</span><span className="text-xs text-muted-foreground">{aide}</span></span>
                 <Switch checked={reglages[cle]} onCheckedChange={(v) => regler.mutate({ [cle]: v })} />

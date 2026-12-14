@@ -14,7 +14,7 @@ from activites.views import ActiviteViewSet
 from carte.views import (CarteEleveView, CartesView, ControleView, GrandLivreView, LectureCarteView, ParametresCarteView,
                          PassageViewSet, PhotoView, PointDeVenteViewSet, ArticleViewSet, PortefeuilleView,
                          RechargeGuichetView, ReglagesPaiementMobileView, SimulateurView, VenteViewSet, WebhookWaveView)
-from scolarite.famille import (BulletinFamilleView, EnfantRubriqueView, EnfantsView, PayerEcheanceMobileView, PayerEcheanceView, RechargeFamilleView,
+from scolarite.famille import (CodeSortieFamilleView, NotificationsFamilleView, BulletinFamilleView, EnfantRubriqueView, EnfantsView, PayerEcheanceMobileView, PayerEcheanceView, RechargeFamilleView,
                                RecuFamilleView, ReglagesPorteMonnaieView, TicketFamilleView)
 from finances.views import (AnomaliesCaisseView, CaisseView, ClotureCaisseView, EcheancierView, RapprochementView, CaisseViewSet, FraisViewSet, ImpayesView, PaiementViewSet, RapportCaissesView,
                             SituationView, SouscriptionViewSet)
@@ -63,7 +63,10 @@ from scolarite.import_eleves import ImportElevesView, ModeleImportView  # noqa: 
 from scolarite.demarrage import DemarrageView, IdentiteEcoleView  # noqa: E402
 from ia.views import (AppreciationsView, AssistantView, DecrochageView, EtatIAView, NotesPhotoView,  # noqa: E402
                       TresorerieView)
-from messagerie.views import MessageActionView, MessagesView, RelancesView, ReglagesMessagesView  # noqa: E402
+from messagerie.views import MessageActionView, MessagesView, PushView, RelancesView, ReglagesMessagesView  # noqa: E402
+from viescolaire.views import (DisciplineView, FicheSortieView, InfirmerieView, PersonnesAutoriseesView,  # noqa: E402
+                               RechercheSortieView, RemisesView, SanteView, SignalementPublicView, SignalementsView,
+                               SuiviSignalementView)
 
 urlpatterns = [
     path("api/sante", lambda r: JsonResponse({"ok": True})),
@@ -120,6 +123,24 @@ urlpatterns = [
     path("api/conseils/rouvrir", ReouvertureView.as_view()),
     path("api/verifier/<str:code>", VerificationView.as_view()),
     path("api/verifier-certificat/<str:code>", VerificationCertificatView.as_view()),
+    path("api/push", PushView.as_view()),
+    path("api/sorties/recherche", RechercheSortieView.as_view()),
+    path("api/sorties/lire", FicheSortieView.as_view()),
+    path("api/sorties/eleves/<int:pk>", FicheSortieView.as_view()),
+    path("api/sorties/remises", RemisesView.as_view()),
+    path("api/eleves/<int:pk>/personnes-autorisees", PersonnesAutoriseesView.as_view()),
+    path("api/personnes-autorisees/<int:pk>", PersonnesAutoriseesView.as_view()),
+    path("api/eleves/<int:pk>/sante", SanteView.as_view()),
+    path("api/infirmerie", InfirmerieView.as_view()),
+    path("api/discipline", DisciplineView.as_view()),
+    path("api/discipline/<int:pk>", DisciplineView.as_view()),
+    path("api/signalements", SignalementPublicView.as_view()),
+    path("api/signalements/suivi", SuiviSignalementView.as_view()),
+    path("api/signalements/gestion", SignalementsView.as_view()),
+    path("api/signalements/gestion/<int:pk>", SignalementsView.as_view()),
+    path("api/famille/notifications", NotificationsFamilleView.as_view()),
+    path("api/famille/enfants/<int:pk>/codes-sortie", CodeSortieFamilleView.as_view()),
+    path("api/famille/enfants/<int:pk>/codes-sortie/<int:code>", CodeSortieFamilleView.as_view()),
     path("api/famille/enfants", EnfantsView.as_view()),
     path("api/famille/enfants/<int:pk>/recharges", RechargeFamilleView.as_view()),
     path("api/famille/enfants/<int:pk>/reglages", ReglagesPorteMonnaieView.as_view()),

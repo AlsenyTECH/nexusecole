@@ -15,7 +15,8 @@ export type Eleve = {
   id: number; matricule: string; ien: string; prenom: string; nom: string; sexe: "F" | "M"; date_naissance: string | null;
   lieu_naissance: string; nationalite: string; adresse: string; ancien_etablissement: string; date_entree: string | null;
   informations_medicales: string; classe: number | null; classe_nom: string | null; telephone_parent: string;
-  telephone_contact: string; actif: boolean;
+  telephone_contact: string; actif: boolean; sortie_autonome?: boolean;
+  alerte_sante?: { niveau: "surveiller" | "vital"; texte: string } | null;
 };
 export type Responsable = {
   id: number; prenom: string; nom: string; telephone: string; telephone2: string; email: string; profession: string; adresse: string;
@@ -24,7 +25,7 @@ export type Responsable = {
 };
 export type LienResponsable = {
   id: number; eleve: number; responsable: Responsable; lien: "pere" | "mere" | "tuteur" | "autre"; lien_libelle: string;
-  contact_principal: boolean; acces_app: boolean;
+  contact_principal: boolean; acces_app: boolean; peut_recuperer?: boolean;
 };
 export type Droit = { code: string; groupe: string; libelle: string };
 export type RoleEcole = {

@@ -52,20 +52,89 @@ def envoyer(type_, eleve, texte, *, telephone=None, destinataire="", par=None, c
 
 
 def expedier(m):
+    """Envoi par téléphone : le canal de l'école d'abord ; s'il échoue, l'autre canal configuré (WhatsApp → SMS)."""
     ecole = _ecole()
     numero = fournisseurs.numero_international(m.telephone, ecole.infos_pays.indicatif if ecole else "221",
                                                ecole.infos_pays.chiffres if ecole else 9)
-    f = fournisseurs.fournisseur(m.canal)
-    if f is None:
-        m.statut = Message.Statut.SIMULE
+    canal = m.canal if m.canal in fournisseurs.FOURNISSEURS else ReglagesMessages.actuels().canal
+    premier = fournisseurs.fournisseur(canal)
+    if premier is None:
+        m.canal, m.statut = canal, Message.Statut.SIMULE
     else:
-        try:
-            m.reference = f.envoyer(numero, m.texte)
-            m.canal, m.statut, m.envoye_le, m.erreur = f.nom, Message.Statut.ENVOYE, timezone.now(), ""
-        except fournisseurs.Echec as e:
-            m.statut, m.erreur = Message.Statut.ECHEC, str(e)[:300]
+        secours = [f for f in fournisseurs.FOURNISSEURS.values() if f is not premier and f.disponible()]
+        for f in [premier, *secours]:
+            try:
+                m.reference = f.envoyer(numero, m.texte)
+                m.canal, m.statut, m.envoye_le, m.erreur = f.nom, Message.Statut.ENVOYE, timezone.now(), ""
+                break
+            except fournisseurs.Echec as e:
+                m.canal, m.statut, m.erreur = f.nom, Message.Statut.ECHEC, str(e)[:300]
     m.save()
     return m
+
+
+# --------------------------------------------------------------------------- #
+# Cascade : application (gratuit) → WhatsApp → SMS
+# --------------------------------------------------------------------------- #
+TITRES = {"recu": "Paiement reçu", "absence": "Absence", "relance": "Scolarité", "evaluation": "Évaluation",
+          "annonce": "Message de l'école", "sortie": "Sortie de l'école", "sante": "Infirmerie", "discipline": "Vie scolaire"}
+CANAL_APP = "app"
+
+
+def comptes_des_parents(eleve):
+    from comptes.models import Utilisateur
+    return list(Utilisateur.objects.filter(is_active=True, responsable__liens__eleve=eleve,
+                                           responsable__liens__acces_app=True).distinct())
+
+
+def notifier(type_, eleve, texte, *, cle="", urgent=False, par=None):
+    """
+    Prévient la famille par le canal le moins cher qui marche :
+    1. notification de l'application, si un parent l'a activée sur son téléphone ;
+    2. sinon, ou si le message est urgent, WhatsApp ou SMS tout de suite (expedier gère le repli entre les deux) ;
+    3. une notification restée non lue passe par le téléphone après le délai réglé par l'école (voir escalader).
+    Renvoie le Message, ou None si personne n'est joignable. Ne bloque jamais l'action d'origine.
+    """
+    try:
+        if cle and Message.objects.filter(cle=cle).exists():
+            return None
+        from . import push
+
+        destinataire, telephone = contact(eleve)
+        comptes = comptes_des_parents(eleve)
+        if not telephone and not comptes:
+            return None
+        m = Message.objects.create(type=type_, canal=CANAL_APP if comptes else ReglagesMessages.actuels().canal,
+                                   telephone=telephone or "", destinataire=destinataire or "", texte=signer(texte),
+                                   eleve=eleve, cree_par=par, cle=cle, urgent=urgent)
+        servis = push.envoyer_a(comptes, TITRES.get(type_, "Message de l'école"), texte) if comptes else 0
+        if servis:
+            m.canal, m.statut, m.pousse_le = CANAL_APP, Message.Statut.ENVOYE, timezone.now()
+            m.envoye_le = m.pousse_le
+            m.save()
+        if telephone and (urgent or not servis):
+            expedier(m)
+        elif not servis:  # un compte mais ni téléphone ni appareil abonné : le message attend dans l'application
+            m.statut = Message.Statut.ENVOYE
+            m.save(update_fields=["statut"])
+        return m
+    except Exception:
+        log.exception("Notification non créée")
+        return None
+
+
+def escalader():
+    """Notifications de l'application restées non lues au-delà du délai : on passe par le téléphone."""
+    from datetime import timedelta
+
+    maintenant = timezone.now()
+    limite = maintenant - timedelta(minutes=ReglagesMessages.actuels().delai_escalade)
+    n = 0
+    for m in (Message.objects.filter(canal=CANAL_APP, lu_le__isnull=True, pousse_le__isnull=False, cree_le__lt=limite,
+                                     cree_le__gt=maintenant - timedelta(days=2)).exclude(telephone="")[:50]):
+        expedier(m)
+        n += 1
+    return n
 
 
 def montant(n):
@@ -84,7 +153,7 @@ def apres_paiement(paiement):
     texte = (f"Bonjour, nous avons bien reçu {montant(paiement.montant)} pour {insc.eleve.prenom} {insc.eleve.nom} "
              f"({insc.classe.nom}). Reçu n° {paiement.numero_recu} du {timezone.localtime(paiement.encaisse_le):%d/%m/%Y}."
              + (f" Reste à payer sur l'année : {montant(reste)}." if reste else " Frais de l'année entièrement réglés. Merci !"))
-    envoyer(Message.Type.RECU, insc.eleve, texte, cle=f"recu:{paiement.pk}")
+    notifier(Message.Type.RECU, insc.eleve, texte, cle=f"recu:{paiement.pk}")
 
 
 def apres_absence(absence):
@@ -98,7 +167,7 @@ def apres_absence(absence):
         moment = f"le {absence.date:%d/%m}" + {"matin": " au matin", "apres_midi": " l'après-midi"}.get(absence.creneau, "")
     texte = (f"Bonjour, {e.prenom} {e.nom} ({absence.inscription.classe.nom}) a été {quoi} {moment}. "
              "Merci de nous en indiquer le motif.")
-    envoyer(Message.Type.ABSENCE, e, texte, cle=f"absence:{absence.pk}")
+    notifier(Message.Type.ABSENCE, e, texte, cle=f"absence:{absence.pk}")
 
 
 def relance(inscription, par=None):

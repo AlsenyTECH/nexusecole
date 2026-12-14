@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from comptes.permissions import AbonnementValide, permission
 
 from . import fournisseurs, services
-from .models import Message, ReglagesMessages
+from .models import AbonnementPush, Message, ReglagesMessages
 
 
 class MessageSerializer(serializers.ModelSerializer):
@@ -18,7 +18,7 @@ class MessageSerializer(serializers.ModelSerializer):
     class Meta:
         model = Message
         fields = ["id", "type", "canal", "telephone", "destinataire", "texte", "eleve", "eleve_nom", "statut", "erreur",
-                  "cree_le", "envoye_le", "lien_whatsapp"]
+                  "cree_le", "envoye_le", "lien_whatsapp", "urgent", "pousse_le", "lu_le"]
 
     def get_eleve_nom(self, m):
         return f"{m.eleve.prenom} {m.eleve.nom}" if m.eleve_id else ""
@@ -37,6 +37,7 @@ class MessagesView(ListAPIView):
     permission_classes = [AbonnementValide, permission("messages.envoyer")]
 
     def get_queryset(self):
+        services.escalader()  # les notifications non lues depuis trop longtemps partent par téléphone
         qs = Message.objects.select_related("eleve")
         for p in ("type", "statut"):
             if v := self.request.query_params.get(p):
@@ -88,7 +89,8 @@ class RelancesView(APIView):
 class ReglagesSerializer(serializers.ModelSerializer):
     class Meta:
         model = ReglagesMessages
-        fields = ["envoi_recu", "envoi_absence", "envoi_evaluation", "canal", "signature"]
+        fields = ["envoi_recu", "envoi_absence", "envoi_evaluation", "envoi_sortie", "envoi_infirmerie", "envoi_discipline",
+                  "delai_escalade", "canal", "signature"]
 
 
 class ReglagesMessagesView(APIView):
@@ -104,3 +106,30 @@ class ReglagesMessagesView(APIView):
         s.is_valid(raise_exception=True)
         s.save()
         return self.get(request)
+
+
+class PushView(APIView):
+    """
+    Notifications de l'application, pour tout compte connecté (parents surtout).
+    GET : clé publique du serveur ; POST {endpoint, keys: {p256dh, auth}} : abonner cet appareil ; DELETE {endpoint}.
+    """
+
+    permission_classes = [AbonnementValide]
+
+    def get(self, request):
+        from . import push
+        return Response({"cle_publique": push.cle_publique(),
+                         "appareils": AbonnementPush.objects.filter(utilisateur=request.user).count()})
+
+    def post(self, request):
+        point = str(request.data.get("endpoint") or "")
+        cles = request.data.get("keys") or {}
+        if not point.startswith("https://") or len(point) > 1000 or not cles.get("p256dh") or not cles.get("auth"):
+            raise ValidationError("Abonnement de notification invalide.")
+        AbonnementPush.objects.update_or_create(point=point, defaults={
+            "utilisateur": request.user, "p256dh": str(cles["p256dh"])[:120], "auth": str(cles["auth"])[:40], "echecs": 0})
+        return Response({"appareils": AbonnementPush.objects.filter(utilisateur=request.user).count()}, status=201)
+
+    def delete(self, request):
+        AbonnementPush.objects.filter(utilisateur=request.user, point=str(request.data.get("endpoint") or "")).delete()
+        return Response(status=204)

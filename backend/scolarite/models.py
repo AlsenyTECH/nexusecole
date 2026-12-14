@@ -75,6 +75,7 @@ class Eleve(models.Model):
     # Ancien champ de contact rapide ; les parents et tuteurs sont désormais des Responsables
     telephone_parent = ChampChiffre(max_length=30, blank=True)
     telephone_parent_empreinte = EmpreinteTelephone(source="telephone_parent")
+    sortie_autonome = models.BooleanField(default=False, help_text="Autorisé par ses parents à quitter l'école seul")
     actif = models.BooleanField(default=True)
     cree_le = models.DateTimeField(auto_now_add=True)
 
@@ -182,6 +183,8 @@ class LienResponsable(models.Model):
     lien = models.CharField(max_length=10, choices=Lien.choices)
     contact_principal = models.BooleanField(default=False, help_text="Appelé en premier (relances, urgences)")
     acces_app = models.BooleanField(default=True, help_text="Peut suivre cet élève dans l'application")
+    peut_recuperer = models.BooleanField(default=True, help_text="L'école peut lui remettre l'élève à la sortie "
+                                         "(à décocher sur décision de justice ou à la demande du parent gardien)")
 
     class Meta:
         ordering = ["-contact_principal", "id"]

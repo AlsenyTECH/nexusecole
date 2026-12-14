@@ -512,6 +512,69 @@ def remplir_messages(ecole):
         return Message.objects.exists()
 
 
+def remplir_vie_scolaire(ecole):
+    """
+    Sécurité des enfants, pour la démonstration (idempotent) : sur la famille du compte « parent », une tante autorisée
+    à récupérer l'enfant, un dossier santé avec alerte, un passage à l'infirmerie, des mérites et un incident,
+    une sortie enregistrée et un signalement anonyme en attente de traitement.
+    """
+    from scolarite.models import LienResponsable
+    from viescolaire import services
+    from viescolaire.models import DossierSante, PersonneAutorisee, Remise, VisiteInfirmerie
+
+    with schema_context(ecole.schema_name):
+        if DossierSante.objects.exists():
+            return False
+        directeur = Utilisateur.objects.filter(email="directeur@lycee-demo.sn").first()
+        aminata = Eleve.objects.filter(prenom="Aminata", nom="Ndiaye").first()
+        if not directeur or not aminata:
+            return False
+        babacar = Eleve.objects.filter(prenom="Babacar", nom="Ndour").first()
+
+        DossierSante.objects.create(
+            eleve=aminata, niveau="vital", alerte="Allergie à l'arachide : ne rien servir qui en contient",
+            groupe_sanguin="O+", allergies="Arachide (réaction sévère), poussière", maladies="Asthme léger",
+            traitements="Ventoline en cas de gêne respiratoire (dans le cartable)",
+            conduite="En cas de gonflement ou de gêne pour respirer : appeler le 1515 et prévenir la mère immédiatement.",
+            medecin="Dr Fall, 33 800 00 00", contact_urgence="Mame Diarra Ndiaye (mère)", maj_par=directeur)
+        if babacar:
+            DossierSante.objects.create(eleve=babacar, niveau="surveiller", alerte="Drépanocytose : le laisser boire et se reposer",
+                                        maladies="Drépanocytose (forme AS suivie)", maj_par=directeur)
+            babacar.sortie_autonome = False
+            babacar.save(update_fields=["sortie_autonome"])
+
+        PersonneAutorisee.objects.create(eleve=aminata, nom="Khady Ndiaye", lien="Tante", telephone="77 300 12 12",
+                                         piece="1 234 1990 00123", ajoutee_par=directeur)
+        PersonneAutorisee.objects.create(eleve=aminata, nom="Modou Sarr", lien="Chauffeur", telephone="70 400 22 33",
+                                         valable_jusqu=timezone.localdate() + timedelta(days=30), ajoutee_par=directeur)
+
+        visite = VisiteInfirmerie.objects.create(eleve=aminata, motif="Maux de tête après le sport", soins="Repos 20 minutes, eau",
+                                                 suite="classe", parents_prevenus=True, par=directeur)
+        services.apres_visite(visite, directeur)
+
+        insc = Inscription.objects.filter(eleve=aminata, annee__active=True).select_related("eleve", "classe").first()
+        if insc:
+            for donnees in (
+                {"nature": "merite", "categorie": "entraide", "gravite": 1, "description": "A aidé une camarade en mathématiques."},
+                {"nature": "merite", "categorie": "travail", "gravite": 2, "description": "Meilleure note de la classe en composition."},
+                {"nature": "incident", "categorie": "bavardage", "gravite": 1, "description": "Bavardages pendant le cours de français."},
+            ):
+                services.enregistrer_fait(insc, directeur, donnees)
+        for autre in Inscription.objects.filter(annee__active=True, classe__nom="6e A").exclude(eleve=aminata).select_related("eleve", "classe")[:2]:
+            services.enregistrer_fait(autre, directeur, {
+                "nature": "incident", "categorie": "retards", "gravite": 2, "sanction": "",
+                "description": "Troisième retard de la semaine, sans justification."})
+
+        lien = LienResponsable.objects.filter(eleve=aminata, peut_recuperer=True).first()
+        if lien and not Remise.objects.exists():
+            services.remettre(aminata, directeur, "responsable", responsable=lien.responsable_id)
+
+        services.deposer_signalement({
+            "categorie": "harcelement", "lieu": "Cour de récréation, près du terrain",
+            "texte": "Depuis deux semaines, un groupe d'élèves de 4e se moque d'un élève de 6e et lui prend son goûter."})
+        return True
+
+
 def remplir_ia(ecole):
     """
     Démo des outils d'aide (idempotent) : deux élèves de 6e A cumulent absences non justifiées et retards

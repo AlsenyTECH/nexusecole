@@ -92,7 +92,7 @@ class LienSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = LienResponsable
-        fields = ["id", "eleve", "responsable", "lien", "lien_libelle", "contact_principal", "acces_app"]
+        fields = ["id", "eleve", "responsable", "lien", "lien_libelle", "contact_principal", "acces_app", "peut_recuperer"]
         read_only_fields = ["eleve"]
 
 
@@ -100,6 +100,7 @@ class EleveSerializer(serializers.ModelSerializer):
     classe_nom = serializers.CharField(source="classe.nom", read_only=True, default=None)
     matricule = serializers.CharField(required=False, allow_blank=True, max_length=30)
     telephone_contact = serializers.CharField(read_only=True)
+    alerte_sante = serializers.SerializerMethodField()
     # À la création : parents / tuteurs à rattacher (voir services.rattacher)
     responsables = serializers.ListField(child=serializers.DictField(), write_only=True, required=False)
 
@@ -107,8 +108,12 @@ class EleveSerializer(serializers.ModelSerializer):
         model = Eleve
         fields = ["id", "matricule", "ien", "prenom", "nom", "sexe", "date_naissance", "lieu_naissance", "nationalite", "adresse",
                   "ancien_etablissement", "date_entree", "informations_medicales", "classe", "classe_nom",
-                  "telephone_parent", "telephone_contact", "actif", "responsables"]
+                  "telephone_parent", "telephone_contact", "actif", "sortie_autonome", "alerte_sante", "responsables"]
         read_only_fields = ["classe"]  # la classe courante se fixe par l'inscription
+
+    def get_alerte_sante(self, eleve):
+        from viescolaire.services import alerte_sante
+        return alerte_sante(eleve)
 
     def validate_matricule(self, valeur):
         valeur = valeur.strip()
@@ -214,7 +219,7 @@ class ClasseViewSet(BaseEcoleViewSet):
 
 
 class EleveViewSet(BaseEcoleViewSet):
-    queryset = Eleve.objects.select_related("classe").prefetch_related("liens__responsable")
+    queryset = Eleve.objects.select_related("classe", "sante").prefetch_related("liens__responsable")
     serializer_class = EleveSerializer
     permission_classes = [AbonnementValide, ModuleActif, permission("eleves.voir", "eleves.gerer")]
 

@@ -8,6 +8,7 @@ import { Encaissement } from "@/components/Encaissement";
 import { CartePorteMonnaie, ServicesEleve } from "@/components/CarteEleve";
 import { ResponsablesEleve } from "@/components/Responsables";
 import { CertificatsEleve } from "@/components/Certificats";
+import { AlerteSante, DisciplineEleve, SanteEleve, SortiesEleve } from "@/components/VieScolaire";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -68,7 +69,11 @@ export function EleveDetail() {
         <Inscrire eleve={eleve} />
       ) : null}
 
+      <AlerteSante alerte={eleve.alerte_sante} />
       <ResponsablesEleve eleve={eleve} espaceParents={!!config?.modules.includes("parents")} />
+      <SortiesEleve eleve={eleve} />
+      <SanteEleve eleve={eleve} />
+      <DisciplineEleve eleve={eleve} />
       <CertificatsEleve eleve={eleve} />
       {config?.modules.includes("carte") ? <CartePorteMonnaie eleve={eleve} /> : null}
       {courante && peut("frais.voir") && config?.modules.includes("frais") ? <ServicesEleve inscription={courante} /> : null}

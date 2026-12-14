@@ -4,6 +4,7 @@ import { CheckCircle2, ScanLine, Ticket, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Choix, EnTete, Liste, Pastille, Section } from "@/components/design";
 import { Scanner } from "@/components/Scanner";
+import { AlerteSante, type AlerteSanteT } from "@/components/VieScolaire";
 import { api, messageErreur, post, type Page } from "@/lib/api";
 import { date, fcfa } from "@/lib/format";
 import { useRafraichir } from "@/lib/requetes";
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 type Verdict = {
   autorise: boolean; motifs: string[]; lieu: string; a_jour: boolean | null; en_retard: number | null; le: string;
-  eleve: { id: number; prenom: string; nom: string; matricule: string; classe: string | null; photo: string | null } | null;
+  eleve: { id: number; prenom: string; nom: string; matricule: string; classe: string | null; photo: string | null; alerte_sante?: AlerteSanteT } | null;
   ticket: { code: string; beneficiaire: string; statut: string } | null;
 };
 type Passage = { id: number; eleve_nom: string | null; classe: string | null; lieu: string; autorise: boolean; motifs: string[]; le: string };
@@ -121,6 +122,7 @@ function AfficheVerdict({ v }: { v: Verdict }) {
           <div className="flex items-center gap-3"><Ticket className="size-8" /><div><div className="font-semibold">Invité : {v.ticket.beneficiaire}</div><div className="text-sm text-muted-foreground">Ticket {v.ticket.code}</div></div></div>
         ) : null}
       </div>
+      {v.eleve?.alerte_sante ? <div className="bg-card px-5 pb-4"><AlerteSante alerte={v.eleve.alerte_sante} /></div> : null}
       {v.motifs.length ? (
         <ul className="space-y-1 bg-card px-5 pb-5 text-sm font-medium text-destructive">
           {v.motifs.map((m) => <li key={m}>• {m}</li>)}

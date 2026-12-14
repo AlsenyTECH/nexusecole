@@ -183,6 +183,7 @@ export function ResponsablesEleve({ eleve, espaceParents }: { eleve: Eleve; espa
                       <span className="font-medium">{r.prenom} {r.nom}</span>
                       <Pastille ton="bleu">{l.lien_libelle}</Pastille>
                       {l.contact_principal ? <Pastille ton="or">Contact principal</Pastille> : null}
+                      {l.peut_recuperer === false ? <Pastille ton="rouge">Ne pas lui remettre l'élève</Pastille> : null}
                       {r.acces ? <Pastille ton={r.acces.actif && l.acces_app ? "vert" : "gris"}>{r.acces.actif ? (l.acces_app ? "Accès à l'application" : "Accès retiré pour cet élève") : "Accès suspendu"}</Pastille> : null}
                     </div>
                     <div className="text-xs text-muted-foreground">
@@ -201,6 +202,9 @@ export function ResponsablesEleve({ eleve, espaceParents }: { eleve: Eleve; espa
                     {espaceParents ? <Button size="sm" variant="ghost" onClick={() => setAcces(r)}><KeyRound /> {r.acces ? "Accès" : "Créer son accès"}</Button> : null}
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Switch checked={l.acces_app} onCheckedChange={(v) => modifierLien(l, { acces_app: v })} /> Suit cet élève
+                    </label>
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground" title="À décocher sur décision de justice ou à la demande du parent gardien">
+                      <Switch checked={l.peut_recuperer !== false} onCheckedChange={(v) => modifierLien(l, { peut_recuperer: v })} /> Peut récupérer l'élève
                     </label>
                     <Button size="sm" variant="ghost" className="ml-auto text-destructive" onClick={() => detacher(l)}><Trash2 /> Détacher</Button>
                   </div>
