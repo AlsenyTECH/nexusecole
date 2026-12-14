@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from clients.models import Module
+from comptes.chiffrement import q_telephone
 from comptes.permissions import AbonnementValide, ModuleActif, permission
 
 from . import passage, services
@@ -277,8 +278,8 @@ class ResponsableViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixin
     def get_queryset(self):
         qs = filtrer(super().get_queryset(), self.request.user, "liens__eleve__classe").distinct()
         if q := self.request.query_params.get("q"):
-            qs = qs.filter(Q(nom__icontains=q) | Q(prenom__icontains=q) | Q(telephone__icontains=q.replace(" ", "")) |
-                           Q(telephone__icontains=q))[:20]
+            par_numero = q_telephone(q, "telephone_empreinte", "telephone2_empreinte")  # numéros chiffrés : empreinte
+            qs = qs.filter(par_numero if par_numero is not None else Q(nom__icontains=q) | Q(prenom__icontains=q))[:20]
         return qs
 
     def perform_update(self, serializer):

@@ -133,6 +133,9 @@ REST_FRAMEWORK = {
 
 # Secret dont dérivent les clés Ed25519 de signature des bulletins (une par école)
 BULLETIN_SIGNING_SECRET = os.environ.get("BULLETIN_SIGNING_SECRET", SECRET_KEY)
+# Clé maître du chiffrement des données sensibles (santé, adresses, téléphones). Ne jamais la changer sans
+# re-chiffrer : par défaut SECRET_KEY ; avant toute rotation de SECRET_KEY, fixer celle-ci à l'ancienne valeur.
+CLE_CHIFFREMENT_DONNEES = os.environ.get("CLE_CHIFFREMENT_DONNEES", SECRET_KEY)
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),

@@ -2,6 +2,8 @@
 from django.conf import settings
 from django.db import models
 
+from comptes.chiffrement import ChampChiffre, EmpreinteTelephone
+
 
 class AnneeScolaire(models.Model):
     """
@@ -65,13 +67,14 @@ class Eleve(models.Model):
     date_naissance = models.DateField(null=True, blank=True)
     lieu_naissance = models.CharField(max_length=80, blank=True)
     nationalite = models.CharField(max_length=40, blank=True, default="Sénégalaise")
-    adresse = models.CharField(max_length=200, blank=True)
+    adresse = ChampChiffre(max_length=200, blank=True)
     ancien_etablissement = models.CharField(max_length=120, blank=True)
     date_entree = models.DateField(null=True, blank=True, help_text="Arrivée dans l'établissement")
-    informations_medicales = models.TextField(blank=True, help_text="Allergies, traitements, personne à prévenir…")
+    informations_medicales = ChampChiffre(blank=True, help_text="Allergies, traitements, personne à prévenir…")
     classe = models.ForeignKey(Classe, null=True, blank=True, on_delete=models.SET_NULL, related_name="eleves")
     # Ancien champ de contact rapide ; les parents et tuteurs sont désormais des Responsables
-    telephone_parent = models.CharField(max_length=30, blank=True)
+    telephone_parent = ChampChiffre(max_length=30, blank=True)
+    telephone_parent_empreinte = EmpreinteTelephone(source="telephone_parent")
     actif = models.BooleanField(default=True)
     cree_le = models.DateTimeField(auto_now_add=True)
 
@@ -148,11 +151,14 @@ class Responsable(models.Model):
 
     prenom = models.CharField(max_length=80, blank=True)
     nom = models.CharField(max_length=80)
-    telephone = models.CharField(max_length=30)
-    telephone2 = models.CharField(max_length=30, blank=True)
+    # Téléphones, profession et adresse chiffrés au repos ; recherche par empreinte du numéro
+    telephone = ChampChiffre(max_length=30)
+    telephone2 = ChampChiffre(max_length=30, blank=True)
+    telephone_empreinte = EmpreinteTelephone(source="telephone")
+    telephone2_empreinte = EmpreinteTelephone(source="telephone2")
     email = models.EmailField(blank=True)
-    profession = models.CharField(max_length=80, blank=True)
-    adresse = models.CharField(max_length=200, blank=True)
+    profession = ChampChiffre(max_length=80, blank=True)
+    adresse = ChampChiffre(max_length=200, blank=True)
     utilisateur = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                        related_name="responsable")
     cree_le = models.DateTimeField(auto_now_add=True)

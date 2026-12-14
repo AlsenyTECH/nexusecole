@@ -5,6 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.utils import schema_context
 from openpyxl import Workbook, load_workbook
 
+from comptes.chiffrement import empreinte_telephone
 from finances.models import Echeance
 from scolarite.models import Eleve, Inscription, LienResponsable, Responsable
 
@@ -51,8 +52,9 @@ class ImportTests(BaseFinances):
         with schema_context(self.ecole_a.schema_name):
             aminata = Eleve.objects.get(prenom="Aminata")
             self.assertEqual((aminata.ien, aminata.sexe, str(aminata.date_naissance)), ("SN001", "F", "2014-03-12"))
-            self.assertEqual(Responsable.objects.filter(telephone__contains="123").count(), 1)  # fratrie : un seul parent
-            self.assertEqual(LienResponsable.objects.filter(responsable__telephone__contains="123").count(), 2)
+            empreinte = empreinte_telephone("77 123 45 67")  # les numéros sont chiffrés : recherche par empreinte
+            self.assertEqual(Responsable.objects.filter(telephone_empreinte=empreinte).count(), 1)  # fratrie : un seul parent
+            self.assertEqual(LienResponsable.objects.filter(responsable__telephone_empreinte=empreinte).count(), 2)
             insc = Inscription.objects.get(eleve=aminata)
             self.assertTrue(Echeance.objects.filter(inscription=insc).exists())  # frais calculés
         # Réimporter le même fichier : les élèves sont reconnus, pas de doublon
