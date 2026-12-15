@@ -18,6 +18,7 @@ from comptes.permissions import AbonnementValide, ModuleActif, permission
 from scolarite.models import Eleve
 from scolarite.perimetre import filtrer
 
+from comptes.securite import journaliser
 from . import paiement_mobile, services
 from .models import Article, DemandeRecharge, Mouvement, ParametresCarte, Passage, PhotoEleve, PointDeVente, Vente
 
@@ -110,7 +111,7 @@ class PhotoView(BaseCarte, APIView):
 # --------------------------------------------------------------------------- #
 def donnees_carte(carte, avec_qr=True):
     d = {"numero": carte.numero, "version": carte.version, "active": carte.active, "emise_le": carte.emise_le,
-         "reemise_le": carte.reemise_le, "motif": carte.motif}
+         "reemise_le": carte.reemise_le, "motif": carte.motif, "nfc": bool(carte.nfc_uid), "nfc_liee_le": carte.nfc_liee_le}
     if avec_qr:
         d["qr"] = services.qr_carte(carte)
     return d
@@ -162,6 +163,19 @@ class CarteEleveView(BaseCarte, APIView):
         if not request.user.a_permission("cartes.gerer"):
             raise PermissionDenied("Vous n'avez pas le droit de gérer les cartes.")
         carte = _metier(lambda: services.reemettre(services.carte_de(eleve_visible(request, pk)), request.data.get("motif")))
+        return Response(donnees_carte(carte))
+
+    def put(self, request, pk):
+        """{uid} : associer la puce sans contact présentée ; {uid: null} : la dissocier."""
+        if not request.user.a_permission("cartes.gerer"):
+            raise PermissionDenied("Vous n'avez pas le droit de gérer les cartes.")
+        carte = services.carte_de(eleve_visible(request, pk))
+        if request.data.get("uid"):
+            carte = _metier(lambda: services.lier_nfc(carte, request.data["uid"]))
+            journaliser(request, "carte.nfc_association", objet=str(carte.eleve))
+        else:
+            carte = services.delier_nfc(carte)
+            journaliser(request, "carte.nfc_dissociation", objet=str(carte.eleve))
         return Response(donnees_carte(carte))
 
     def patch(self, request, pk):
@@ -257,7 +271,7 @@ class GrandLivreView(BaseCarte, APIView):
 class ParametresSerializer(serializers.ModelSerializer):
     class Meta:
         model = ParametresCarte
-        fields = ["refuser_si_retard", "seuil_retard", "plafond_journalier"]
+        fields = ["refuser_si_retard", "seuil_retard", "plafond_journalier", "technologie"]
 
 
 class ParametresCarteView(BaseCarte, APIView):

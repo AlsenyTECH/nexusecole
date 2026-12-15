@@ -1021,3 +1021,35 @@ def remplir_etudes(ecole):
                 Epreuve.objects.create(session=p, matiere_id=matiere, coefficient=coef, date=aujourd_hui + timedelta(days=20 + k // 2))
             SalleExamen.objects.create(session=p, nom="Salle A", places=25)
         return True
+
+
+def remplir_admissions(ecole):
+    """Préinscriptions en ligne, pour la démonstration (idempotent) : page ouverte et quelques demandes à traiter."""
+    from admissions.models import Candidature, ReglagesAdmissions
+
+    DEMANDES = [
+        ("Khadija", "Diop", "F", date(2015, 3, 2), "École Les Poussins", "Mariama Diop", "mere", "771110001", "nouvelle", "Elle a une sœur en 5e."),
+        ("Ibrahima", "Sy", "M", date(2014, 11, 20), "École Mame Diarra", "Ousmane Sy", "pere", "771110002", "nouvelle", ""),
+        ("Astou", "Mbaye", "F", date(2012, 6, 9), "CEM Blaise Diagne", "Fatou Mbaye", "mere", "771110003", "contactee", "Nous déménageons à Sacré-Cœur en août."),
+        ("Cheikh", "Gaye", "M", date(2011, 1, 15), "Collège Sainte-Marie", "Abdou Gaye", "tuteur", "771110004", "acceptee", ""),
+        ("Ndèye", "Sarr", "F", date(2015, 9, 30), "", "Awa Sarr", "mere", "771110005", "attente", "Disponible pour le test d'entrée."),
+    ]
+    with schema_context(ecole.schema_name):
+        if Candidature.objects.exists():
+            return False
+        niveaux = []
+        for n in Classe.objects.filter(annee__active=True).exclude(niveau="").values_list("niveau", flat=True):
+            if n not in niveaux:
+                niveaux.append(n)
+        if not niveaux:
+            return False
+        r = ReglagesAdmissions.actuels()
+        r.ouvertes, r.message = True, "Rentrée 2027-2028 : test d'entrée le samedi 12 juin. Apportez l'extrait de naissance et le dernier bulletin."
+        r.save()
+        for k, (prenom, nom, sexe, naissance, origine, parent, lien, tel, statut, mot) in enumerate(DEMANDES):
+            Candidature.objects.create(
+                code=f"DEMO{k + 2}{'ABCDE'[k]}{k + 3}{'XYZKM'[k]}", prenom=prenom, nom=nom, sexe=sexe, date_naissance=naissance,
+                niveau=niveaux[k % len(niveaux)], ecole_origine=origine, parent_nom=parent, parent_lien=lien,
+                parent_telephone=tel, message=mot, statut=statut,
+                reponse="Venez au secrétariat avec l'extrait de naissance et le dernier bulletin." if statut == "acceptee" else "")
+        return True

@@ -24,6 +24,10 @@ class ParametresCarte(models.Model):
     seuil_retard = models.PositiveIntegerField(default=0, help_text="Retard toléré avant refus (montant)")
     plafond_journalier = models.PositiveIntegerField(null=True, blank=True,
                                                      help_text="Dépenses maximum par jour et par élève (vide : sans limite)")
+    technologie = models.CharField(max_length=6, default="qr",
+                                   choices=[("qr", "Carte imprimée à QR code"), ("nfc", "Carte à puce sans contact (NFC)"),
+                                            ("mixte", "Carte à puce NFC avec QR code imprimé")],
+                                   help_text="Type de carte remis aux élèves")
 
     @classmethod
     def actuels(cls):
@@ -47,6 +51,9 @@ class Carte(models.Model):
     emise_le = models.DateTimeField(auto_now_add=True)
     reemise_le = models.DateTimeField(null=True, blank=True)
     motif = models.CharField(max_length=120, blank=True, help_text="Motif de la dernière réémission ou désactivation")
+    nfc_uid = models.CharField(max_length=20, null=True, blank=True, unique=True,
+                               help_text="Numéro de série de la puce sans contact associée (hexadécimal)")
+    nfc_liee_le = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"Carte {self.numero} v{self.version} – {self.eleve}"

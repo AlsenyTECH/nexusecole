@@ -15,6 +15,7 @@ CATALOGUE = {
     "eleves.gerer": ("Scolarité", "Créer et modifier les élèves"),
     "responsables.gerer": ("Scolarité", "Gérer les parents et tuteurs et leurs accès à l'application"),
     "inscriptions.gerer": ("Scolarité", "Inscrire les élèves et modifier les inscriptions"),
+    "admissions.traiter": ("Scolarité", "Traiter les préinscriptions reçues en ligne et ouvrir ou fermer la page publique"),
     # Frais scolaires
     "frais.voir": ("Frais scolaires", "Voir les échéances et les paiements"),
     "services.gerer": ("Frais scolaires", "Inscrire les élèves aux services (transport, cantine, études…)"),
@@ -73,7 +74,7 @@ PERMISSIONS = {code: libelle for code, (_, libelle) in CATALOGUE.items()}
 ROLES_ORIGINE = {
     Role.DIRECTEUR: ("Directeur", "Tous les droits, y compris ceux ajoutés plus tard.", []),
     Role.SECRETAIRE: ("Secrétariat", "Dossiers des élèves, familles et inscriptions.", [
-        "eleves.voir", "classes.toutes", "eleves.gerer", "responsables.gerer", "inscriptions.gerer", "frais.voir", "notes.voir",
+        "eleves.voir", "classes.toutes", "eleves.gerer", "responsables.gerer", "inscriptions.gerer", "admissions.traiter", "frais.voir", "notes.voir",
         "services.gerer", "cartes.gerer", "portefeuille.voir", "messages.envoyer", "sorties.controler", "discipline.voir"]),
     Role.COMPTABLE: ("Comptable / Caissier", "Encaissements, reçus et impayés.", [
         "eleves.voir", "classes.toutes", "frais.voir", "frais.encaisser", "frais.rapports",

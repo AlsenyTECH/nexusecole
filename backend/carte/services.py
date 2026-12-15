@@ -33,23 +33,84 @@ def qr_carte(carte):
     return crypto.signer("NXC1", connection.schema_name, carte.numero, carte.version)
 
 
+def normaliser_uid(uid):
+    """Numéro de série d'une puce NFC → hexadécimal en majuscules, sans séparateur (4 à 10 octets)."""
+    brut = "".join(c for c in str(uid or "").upper() if c not in " :-.")
+    if not brut or len(brut) % 2 or not 8 <= len(brut) <= 20 or any(c not in "0123456789ABCDEF" for c in brut):
+        raise ValidationError("Numéro de puce illisible. Présentez de nouveau la carte au lecteur.")
+    return brut
+
+
+def _uids_possibles(texte):
+    """
+    Ce qu'envoie un lecteur : le téléphone donne l'hexadécimal ; les lecteurs USB « clavier » tapent souvent
+    le numéro en décimal (4 octets, dans un sens ou dans l'autre).
+    """
+    brut = "".join(c for c in texte.upper() if c not in " :-.")
+    possibles = []
+    if 8 <= len(brut) <= 20 and len(brut) % 2 == 0 and all(c in "0123456789ABCDEF" for c in brut):
+        possibles.append(brut)
+    if brut.isdigit() and int(brut) < 2 ** 32:
+        h = f"{int(brut):08X}"
+        possibles += [h, "".join(reversed([h[i:i + 2] for i in range(0, 8, 2)]))]
+    return possibles
+
+
+def _carte_par_puce(texte):
+    possibles = _uids_possibles(texte)
+    return Carte.objects.select_related("eleve").filter(nfc_uid__in=possibles).first() if possibles else None
+
+
+@transaction.atomic
+def lier_nfc(carte, uid):
+    """Associe une puce à la carte. Une puce ne sert qu'à un élève."""
+    uid = normaliser_uid(uid)
+    autre = Carte.objects.select_related("eleve").filter(nfc_uid=uid).exclude(pk=carte.pk).first()
+    if autre:
+        raise ValidationError(f"Cette puce est déjà associée à {autre.eleve.prenom} {autre.eleve.nom}. Dissociez-la d'abord.")
+    carte.nfc_uid, carte.nfc_liee_le = uid, timezone.now()
+    carte.save(update_fields=["nfc_uid", "nfc_liee_le"])
+    return carte
+
+
+def delier_nfc(carte):
+    carte.nfc_uid = carte.nfc_liee_le = None
+    carte.save(update_fields=["nfc_uid", "nfc_liee_le"])
+    return carte
+
+
 def lire_carte(texte):
     """
-    QR scanné (ou numéro saisi à la main par le contrôleur) → (carte, erreur).
+    Carte présentée au contrôle → (carte, erreur). Quatre lectures possibles :
+    - le QR code signé (ou le même jeton relu sur la puce, suivi de « |NFC:série » : la puce doit alors être
+      celle qui a été associée, ce qui écarte un jeton recopié sur une autre puce) ;
+    - « NFC:série » : puce lue sans jeton (téléphone) ;
+    - un numéro tapé : celui imprimé sur la carte, ou la série envoyée par un lecteur USB ;
     Un numéro seul est accepté pour la saisie manuelle : la personne au contrôle voit la photo.
     """
     texte = (texte or "").strip()
+    serie = None
+    if "|NFC:" in texte:
+        texte, serie = texte.split("|NFC:", 1)
+    elif texte.upper().startswith("NFC:"):
+        carte = _carte_par_puce(texte[4:])
+        return (carte, None) if carte else (None, "Puce inconnue : cette carte n'est associée à aucun élève de l'école.")
     if texte.isdigit():
-        carte = Carte.objects.select_related("eleve").filter(numero=texte).first()
+        carte = Carte.objects.select_related("eleve").filter(numero=texte).first() or _carte_par_puce(texte)
         return (carte, None) if carte else (None, "Carte inconnue.")
     champs = crypto.lire(texte)
     if not champs or champs[0] != "NXC1":
-        return None, "QR code non reconnu : ce n'est pas une carte de cette école, ou elle a été falsifiée."
+        carte = _carte_par_puce(texte) if serie is None else _carte_par_puce(serie)
+        if carte:  # lecteur USB qui tape la série en hexadécimal, ou puce sans jeton valide mais connue
+            return carte, None
+        return None, "Carte non reconnue : ce n'est pas une carte de cette école, ou elle a été falsifiée."
     carte = Carte.objects.select_related("eleve").filter(numero=champs[2]).first()
     if carte is None:
         return None, "Carte inconnue."
     if str(carte.version) != champs[3]:
         return None, "Ancienne carte : elle a été remplacée (perte ou vol). Retenez-la."
+    if serie is not None and carte.nfc_uid and carte.nfc_uid not in _uids_possibles(serie):
+        return None, "Puce non reconnue : ce n'est pas la carte d'origine de l'élève (copie possible). Retenez-la."
     return carte, None
 
 
@@ -59,6 +120,7 @@ def reemettre(carte, motif):
         raise ValidationError("Indiquez le motif (perte, vol, carte abîmée…).")
     carte = Carte.objects.select_for_update().get(pk=carte.pk)
     carte.version += 1
+    carte.nfc_uid = carte.nfc_liee_le = None  # la puce de la carte perdue ne doit plus rien ouvrir
     carte.active = True
     carte.reemise_le = timezone.now()
     carte.motif = motif.strip()

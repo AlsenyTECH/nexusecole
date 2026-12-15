@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Camera, CameraOff, Keyboard } from "lucide-react";
+import { Camera, CameraOff, Keyboard, Nfc } from "lucide-react";
 import jsQR from "jsqr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ecouterNfc, nfcDisponible, texteDeControle } from "@/lib/nfc";
 
 type Detecteur = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 declare global { interface Window { BarcodeDetector?: new (o: { formats: string[] }) => Detecteur } }
 
 /**
  * Lecture d'une carte : caméra du téléphone (lecteur intégré du navigateur si disponible, sinon jsQR),
- * ou saisie du numéro imprimé sous le QR code. Une même carte n'est pas relue avant 3 secondes.
+ * carte sans contact approchée du téléphone (NFC, Chrome sur Android), ou saisie du numéro imprimé sous le QR code
+ * (un lecteur NFC USB tape lui-même le numéro de la puce dans ce champ). Une même carte n'est pas relue avant 3 secondes.
  */
 export function Scanner({ onLecture, occupe = false }: { onLecture: (texte: string) => void; occupe?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -66,6 +68,23 @@ export function Scanner({ onLecture, occupe = false }: { onLecture: (texte: stri
     return () => { fini = true; flux?.getTracks().forEach((t) => t.stop()); };
   }, [camera]);
 
+  // Cartes sans contact : une fois activée, l'écoute reste ouverte tant que l'écran est affiché
+  const [nfc, setNfc] = useState(false);
+  useEffect(() => {
+    if (!nfc) return;
+    const arret = new AbortController();
+    ecouterNfc((p) => {
+      const texte = texteDeControle(p);
+      const maintenant = Date.now();
+      if (pause.current || (texte === dernier.current.texte && maintenant - dernier.current.le < 3000)) return;
+      dernier.current = { texte, le: maintenant };
+      navigator.vibrate?.(60);
+      rappel.current(texte);
+    }, arret.signal, () => setErreur("Carte mal lue : reposez-la à plat contre le dos du téléphone."))
+      .catch(() => { setErreur("NFC indisponible : activez-le dans les réglages du téléphone et autorisez-le pour ce site."); setNfc(false); });
+    return () => arret.abort();
+  }, [nfc]);
+
   function valider(e: FormEvent) {
     e.preventDefault();
     if (saisie.trim()) { onLecture(saisie.trim()); setSaisie(""); }
@@ -87,12 +106,19 @@ export function Scanner({ onLecture, occupe = false }: { onLecture: (texte: stri
           </div>
         )}
       </div>
-      {camera ? <Button variant="secondary" size="sm" onClick={() => setCamera(false)}><CameraOff /> Arrêter la caméra</Button> : null}
+      <div className="flex flex-wrap gap-2">
+        {camera ? <Button variant="secondary" size="sm" onClick={() => setCamera(false)}><CameraOff /> Arrêter la caméra</Button> : null}
+        {nfcDisponible() ? (
+          <Button variant={nfc ? "default" : "secondary"} size="sm" onClick={() => { setErreur(""); setNfc(!nfc); }} aria-pressed={nfc}>
+            <Nfc /> {nfc ? "Sans contact activé : approchez la carte" : "Lire une carte sans contact"}
+          </Button>
+        ) : null}
+      </div>
       {erreur ? <p className="text-sm text-destructive">{erreur}</p> : null}
       <form onSubmit={valider} className="flex gap-2">
         <div className="relative flex-1">
           <Keyboard className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={saisie} onChange={(e) => setSaisie(e.target.value)} inputMode="numeric" placeholder="N° de carte (8 chiffres)" className="pl-9" aria-label="Numéro de carte" />
+          <Input value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="N° de carte, ou lecteur sans contact USB" className="pl-9" aria-label="Numéro de carte" />
         </div>
         <Button type="submit" variant="secondary" disabled={!saisie.trim()}>Valider</Button>
       </form>

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Calculator, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound, Bus, FileBadge, NotebookPen } from "lucide-react";
+import { AlertTriangle, Calculator, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound, Bus, FileBadge, NotebookPen, Inbox } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -55,6 +55,7 @@ import { ControleCaisse } from "@/pages/ControleCaisse";
 import { Certificat } from "@/pages/Certificat";
 import { ProtectionDonnees } from "@/pages/ProtectionDonnees";
 import { VerificationCertificat } from "@/pages/VerificationCertificat";
+import { Admissions, Preinscription } from "@/pages/Admissions";
 import { Car } from "@/pages/Car";
 import { CahierTextes } from "@/pages/CahierTextes";
 import { Examens } from "@/pages/Examens";
@@ -84,6 +85,7 @@ export function EcoleApp() {
   if (pathname.startsWith("/verifier/")) return <Routes><Route path="/verifier/:code" element={<Verification />} /></Routes>;
   if (pathname.startsWith("/verifier-certificat/")) return <Routes><Route path="/verifier-certificat/:code" element={<VerificationCertificat />} /></Routes>;
   // Signalement anonyme : public, et jamais lié au compte éventuellement connecté sur cet appareil
+  if (pathname === "/preinscription") return <Routes><Route path="/preinscription" element={<Preinscription />} /></Routes>;
   if (pathname === "/signaler") return <Routes><Route path="/signaler" element={<Signaler />} /></Routes>;
   if (isError) return <div className="grid min-h-dvh place-items-center p-6 text-center text-muted-foreground">Établissement introuvable.</div>;
   // Monnaie et indicatif du pays : fixés avant le premier affichage des montants
@@ -136,6 +138,7 @@ export function EcoleApp() {
       titre: "Scolarité", icone: GraduationCap,
       liens: [
         { vers: "/eleves", libelle: "Élèves", icone: GraduationCap, visible: peut("eleves.voir") },
+        { vers: "/admissions", libelle: "Préinscriptions", icone: Inbox, visible: peut("admissions.traiter") },
         { vers: "/classes", libelle: "Classes et années", icone: Layers, visible: peut("eleves.voir") },
         { vers: "/fin-annee", libelle: "Passages et réinscriptions", icone: Repeat, visible: peut("notes.valider") || peut("inscriptions.gerer") },
         { vers: "/cartes", libelle: "Cartes scolaires", icone: CreditCard, visible: carte && peut("cartes.gerer") },
@@ -216,6 +219,7 @@ export function EcoleApp() {
         <Route index element={peut("transport.conduire") && !peut("eleves.voir") ? <Navigate to="/car" replace /> : <Accueil config={config} />} />
         <Route path="cahier-de-textes" element={<CahierTextes />} />
         <Route path="examens" element={<Examens />} />
+        <Route path="admissions" element={<Admissions />} />
         <Route path="caisse" element={<Caisse />} />
         <Route path="impayes" element={<Impayes />} />
         <Route path="depenses" element={<Depenses />} />
