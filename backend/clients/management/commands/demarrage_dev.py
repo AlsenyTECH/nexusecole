@@ -62,6 +62,8 @@ class Command(BaseCommand):
                 self.stdout.write("  École pleine : ≈ 330 élèves, familles, paiements depuis la rentrée, notes, absences, portail.")
         except Exception as exc:  # noqa: BLE001
             self.stderr.write(f"  Remplissage de démo ignoré : {exc}")
+        if demo.remplir_etudes(ecole_demo):
+            self.stdout.write("  Études : cahier de textes rempli, un examen blanc publié, un autre en préparation.")
         self.stdout.write(self.style.SUCCESS(
             "\n  Console : http://admin.localhost:5173      (admin@nexusecole.sn)"
             "\n  École   : http://lycee-demo.localhost:5173 (directeur@lycee-demo.sn / Demo-Nexus-2026)"

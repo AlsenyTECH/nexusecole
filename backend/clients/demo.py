@@ -948,3 +948,76 @@ def remplir_transport(ecole):
         services.arrivee_ecole(trajet, chauffeur)
         services.terminer(trajet, chauffeur, car_verifie=True)
         return True
+
+
+def remplir_etudes(ecole):
+    """
+    Cahier de textes et examens blancs, pour la démonstration (idempotent) : quelques séances par cours dans la classe
+    de l'enfant du parent de démonstration, un examen blanc corrigé et publié, un autre en préparation.
+    """
+    import random
+    from unittest import mock
+
+    from django.db import transaction
+
+    from etudes import services
+    from etudes.models import Epreuve, NoteExamen, SalleExamen, Seance, SessionExamen
+    from pedagogie.models import Cours
+
+    LECONS = [("Révision du chapitre précédent et correction des exercices", "Terminer les exercices 3 à 6 de la fiche"),
+              ("Nouvelle leçon : cours, exemples au tableau et exercices d'application", "Apprendre la leçon ; exercices 1 et 2 page suivante"),
+              ("Travaux dirigés en groupes, puis mise en commun", ""),
+              ("Interrogation écrite de vingt minutes, puis suite du cours", "Relire le cours pour la prochaine séance")]
+    with schema_context(ecole.schema_name), mock.patch("messagerie.services.notifier"), transaction.atomic():
+        if Seance.objects.exists() or SessionExamen.objects.exists():
+            return False
+        annee = AnneeScolaire.objects.filter(active=True).first()
+        directeur = Utilisateur.objects.filter(role=Role.DIRECTEUR).first()
+        if annee is None or directeur is None:
+            return False
+        enfant = Inscription.objects.filter(annee=annee, eleve__liens__responsable__utilisateur__email="parent@lycee-demo.sn").first()
+        classe = enfant.classe if enfant else Classe.objects.filter(annee=annee).first()
+        if classe is None:
+            return False
+        hasard = random.Random(7)
+        aujourd_hui = timezone.localdate()
+        for cours in Cours.objects.filter(classe=classe).select_related("enseignant"):
+            for k, (contenu, devoirs) in enumerate(LECONS[: 2 + cours.pk % 3]):
+                jour = aujourd_hui - timedelta(days=2 + 3 * k + cours.pk % 2)
+                Seance.objects.create(cours=cours, date=jour, contenu=contenu, devoirs=devoirs if k < 2 else "",
+                                      pour_le=aujourd_hui + timedelta(days=2 + k) if devoirs and k < 2 else None,
+                                      par=cours.enseignant or directeur,
+                                      vise_par=directeur if k >= 2 else None, vise_le=timezone.now() if k >= 2 else None)
+        # Un examen blanc terminé pour la classe de l'enfant
+        s = SessionExamen.objects.create(annee=annee, nom=f"Examen blanc du 1er trimestre – {classe.nom}", type="autre", cree_par=directeur)
+        s.classes.set([classe])
+        vues = {}
+        for c in Cours.objects.filter(classe=classe):
+            vues.setdefault(c.matiere_id, c.coefficient)
+        for k, (matiere, coef) in enumerate(list(vues.items())[:6]):
+            Epreuve.objects.create(session=s, matiere_id=matiere, coefficient=coef, date=aujourd_hui - timedelta(days=12 - k // 2),
+                                   heure_debut=timezone.datetime(2000, 1, 1, 8 if k % 2 == 0 else 11).time())
+        SalleExamen.objects.create(session=s, nom="Salle 1", places=30, surveillants="M. Diop, Mme Sarr")
+        SalleExamen.objects.create(session=s, nom="Salle 2", places=30, surveillants="M. Faye")
+        services.placer(s)
+        for c in s.candidats.all():
+            niveau = hasard.uniform(6, 16)
+            for e in s.epreuves.all():
+                absent = hasard.random() < 0.02
+                NoteExamen.objects.create(epreuve=e, candidat=c, absent=absent, saisie_par=directeur,
+                                          valeur=None if absent else round(min(20, max(1, hasard.gauss(niveau, 2.5))) * 2) / 2)
+        if s.epreuves.exists() and s.candidats.exists():
+            services.publier(s, directeur)
+        # Un autre en préparation : les classes d'examen s'il y en a
+        cibles = list(Classe.objects.filter(annee=annee, niveau__in=["3e", "Tle", "Terminale"])[:3]) or list(Classe.objects.filter(annee=annee).exclude(pk=classe.pk)[:1])
+        if cibles:
+            p = SessionExamen.objects.create(annee=annee, nom="BFEM blanc de mars" if cibles[0].niveau == "3e" else "Examen blanc de mars",
+                                             type="bfem" if cibles[0].niveau == "3e" else "autre", cree_par=directeur)
+            p.classes.set(cibles)
+            vues = {}
+            for c in Cours.objects.filter(classe__in=cibles):
+                vues.setdefault(c.matiere_id, c.coefficient)
+            for k, (matiere, coef) in enumerate(vues.items()):
+                Epreuve.objects.create(session=p, matiere_id=matiere, coefficient=coef, date=aujourd_hui + timedelta(days=20 + k // 2))
+            SalleExamen.objects.create(session=p, nom="Salle A", places=25)
+        return True

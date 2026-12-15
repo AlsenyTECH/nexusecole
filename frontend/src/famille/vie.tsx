@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Award, Bell, BellOff, BellRing, Bus, DoorOpen, HeartPulse, KeyRound, MapPin, PhoneCall } from "lucide-react";
+import { Award, Bell, BellOff, BellRing, BookOpenText, Bus, FileBadge, DoorOpen, HeartPulse, KeyRound, MapPin, PhoneCall } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Champ, EnTete, Indicateur, Liste, Pastille, Section } from "@/components/design";
 import { AlerteSante } from "@/components/VieScolaire";
@@ -286,6 +286,84 @@ export function OngletTransport({ id }: { id: number }) {
         ) : <p className="text-sm text-muted-foreground">Aucun trajet pointé pour l'instant.</p>}
       </Section>
       <p className="text-xs text-muted-foreground">La position du car n'est visible que pendant le trajet, et seulement pour la ligne de votre enfant.</p>
+    </div>
+  );
+}
+
+type CahierT = {
+  a_faire: { id: number; matiere: string; devoirs: string; pour_le: string | null; donne_le: string }[];
+  lecons: { id: number; matiere: string; date: string; contenu: string; devoirs: string; pour_le: string | null }[];
+};
+
+/** Cahier de textes vu par la famille : le travail à faire d'abord, puis les leçons récentes. */
+export function OngletCahier({ id }: { id: number }) {
+  const { data } = useQuery({ queryKey: ["famille", id, "cahier"], queryFn: () => api<CahierT>(`/api/famille/enfants/${id}/cahier`) });
+  if (!data) return <p className="text-muted-foreground">Chargement…</p>;
+  if (!data.lecons.length) return <EmptyState icon={BookOpenText} title="Cahier de textes vide" description="Les enseignants n'ont pas encore noté de séance pour cette classe." />;
+  return (
+    <div className="space-y-6">
+      <Section titre="Travail à faire">
+        {data.a_faire.length ? (
+          <Liste>
+            {data.a_faire.map((d) => (
+              <div key={d.id} className="space-y-1 p-4">
+                <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{d.matiere}</span>{d.pour_le ? <Pastille ton="or">Pour le {date(d.pour_le)}</Pastille> : <Pastille ton="gris">Donné le {date(d.donne_le)}</Pastille>}</div>
+                <p className="whitespace-pre-line text-sm">{d.devoirs}</p>
+              </div>
+            ))}
+          </Liste>
+        ) : <p className="text-sm text-muted-foreground">Rien à rendre pour le moment.</p>}
+      </Section>
+      <Section titre="Dernières leçons">
+        <Liste>
+          {data.lecons.map((l) => (
+            <div key={l.id} className="space-y-1 p-4">
+              <div className="flex flex-wrap items-baseline gap-2"><span className="font-semibold">{l.matiere}</span><span className="text-sm text-muted-foreground">{date(l.date)}</span></div>
+              <p className="whitespace-pre-line text-sm">{l.contenu}</p>
+            </div>
+          ))}
+        </Liste>
+      </Section>
+    </div>
+  );
+}
+
+type ExamenT = {
+  id: number; nom: string; statut: string; table: number; salle: string;
+  epreuves: { matiere: string; date: string | null; heure_debut: string | null; duree_minutes: number; coefficient: number }[];
+  resultat?: { moyenne: number | null; admis: boolean; mention: string; rang?: number; classes: number; notes: { matiere: string; note: number | "abs" | null; sur: number }[] };
+};
+
+/** Examens blancs vus par la famille : la convocation, puis les résultats une fois publiés. */
+export function OngletExamens({ id }: { id: number }) {
+  const { data } = useQuery({ queryKey: ["famille", id, "examens"], queryFn: () => api<ExamenT[]>(`/api/famille/enfants/${id}/examens`) });
+  if (!data) return <p className="text-muted-foreground">Chargement…</p>;
+  if (!data.length) return <EmptyState icon={FileBadge} title="Aucun examen blanc" description="Les convocations et les résultats des examens blancs apparaîtront ici." />;
+  return (
+    <div className="space-y-6">
+      {data.map((x) => (
+        <Section key={x.id} titre={x.nom}>
+          {x.resultat ? (
+            <div className="space-y-3 rounded-2xl border border-border/80 bg-card p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-3xl font-semibold tabular-nums">{x.resultat.moyenne?.toFixed(2) ?? "—"}<span className="text-base font-normal text-muted-foreground"> / 20</span></span>
+                {x.resultat.admis ? <Pastille ton="vert">Admis{x.resultat.mention ? ` · mention ${x.resultat.mention}` : ""}</Pastille> : <Pastille ton="rouge">Non admis</Pastille>}
+                {x.resultat.rang ? <span className="text-sm text-muted-foreground">{x.resultat.rang}ᵉ sur {x.resultat.classes}</span> : null}
+              </div>
+              <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                {x.resultat.notes.map((n) => <div key={n.matiere} className="flex justify-between border-b border-border/60 py-1"><span>{n.matiere}</span><span className="font-medium tabular-nums">{n.note === "abs" ? "Absent" : n.note == null ? "—" : `${n.note} / ${n.sur}`}</span></div>)}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3 rounded-2xl border border-border/80 bg-card p-4">
+              <p className="text-sm"><span className="font-semibold">Convocation</span> · table n° {x.table}{x.salle ? ` · ${x.salle}` : ""}</p>
+              <div className="space-y-1 text-sm">
+                {x.epreuves.map((e) => <div key={e.matiere} className="flex justify-between border-b border-border/60 py-1"><span>{e.matiere} <span className="text-muted-foreground">· coef. {e.coefficient}</span></span><span className="tabular-nums text-muted-foreground">{e.date ? date(e.date) : "date à venir"}{e.heure_debut ? ` · ${e.heure_debut.slice(0, 5)}` : ""}</span></div>)}
+              </div>
+            </div>
+          )}
+        </Section>
+      ))}
     </div>
   );
 }

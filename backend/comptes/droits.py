@@ -45,6 +45,10 @@ CATALOGUE = {
     "conseils.rouvrir": ("Pédagogie", "Rouvrir un conseil de classe tenu (annule les bulletins émis)"),
     "absences.saisir": ("Pédagogie", "Faire l'appel et saisir les absences"),
     "emploi_du_temps.gerer": ("Pédagogie", "Construire l'emploi du temps des classes"),
+    "cahier.tenir": ("Pédagogie", "Remplir le cahier de textes de ses cours (leçons faites, devoirs à faire)"),
+    "cahier.viser": ("Pédagogie", "Consulter et viser les cahiers de textes de toutes les classes"),
+    "examens.gerer": ("Pédagogie", "Organiser les examens blancs : épreuves, salles, anonymat, publication des résultats"),
+    "examens.noter": ("Pédagogie", "Saisir les notes des examens blancs"),
     # Vie scolaire : sécurité des enfants
     "sorties.controler": ("Vie scolaire", "Remettre les élèves à la sortie (personnes autorisées, codes, journal des sorties)"),
     "sante.voir": ("Vie scolaire", "Consulter le dossier médical complet des élèves et le cahier d'infirmerie"),
@@ -76,7 +80,8 @@ ROLES_ORIGINE = {
         "services.gerer", "portefeuille.voir", "portefeuille.recharger", "ventes.encaisser", "messages.envoyer",
         "depenses.saisir"]),
     Role.ENSEIGNANT: ("Enseignant", "Ses classes : notes, appel, emploi du temps.", [
-        "eleves.voir", "notes.voir", "notes.saisir", "absences.saisir", "discipline.voir", "discipline.saisir"]),
+        "eleves.voir", "notes.voir", "notes.saisir", "absences.saisir", "discipline.voir", "discipline.saisir",
+        "cahier.tenir", "examens.noter"]),
     Role.SURVEILLANT: ("Surveillant", "Les classes qui lui sont affectées : appel, notes, contrôle des cartes.", [
         "eleves.voir", "notes.voir", "notes.saisir", "absences.saisir", "acces.controler",
         "sorties.controler", "discipline.voir", "discipline.saisir"]),

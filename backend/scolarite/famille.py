@@ -69,7 +69,7 @@ class EnfantRubriqueView(BaseFamille):
                "emploi-du-temps": Module.NOTES, "scolarite": Module.FRAIS, "absences": Module.ABSENCES,
                "porte-monnaie": Module.CARTE, "activites": Module.ACTIVITES,
                "sorties": Module.PARENTS, "sante": Module.PARENTS, "vie-scolaire": Module.PARENTS,
-               "transport": Module.PARENTS}
+               "transport": Module.PARENTS, "cahier": Module.NOTES, "examens": Module.NOTES}
 
     def get(self, request, pk, rubrique):
         if rubrique not in self.MODULES:
@@ -88,6 +88,16 @@ class EnfantRubriqueView(BaseFamille):
         if insc is None:
             return Response(None)
         return Response(getattr(self, rubrique.replace("-", "_"))(insc))
+
+    def cahier(self, insc):
+        from etudes.views import cahier_famille
+
+        return cahier_famille(insc)
+
+    def examens(self, insc):
+        from etudes.services import pour_famille
+
+        return pour_famille(insc)
 
     def sorties(self, eleve):
         """Qui peut venir chercher l'enfant, les codes du jour et l'historique des sorties."""

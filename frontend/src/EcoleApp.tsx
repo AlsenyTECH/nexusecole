@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Calculator, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound, Bus } from "lucide-react";
+import { AlertTriangle, Calculator, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound, Bus, FileBadge, NotebookPen } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -56,6 +56,8 @@ import { Certificat } from "@/pages/Certificat";
 import { ProtectionDonnees } from "@/pages/ProtectionDonnees";
 import { VerificationCertificat } from "@/pages/VerificationCertificat";
 import { Car } from "@/pages/Car";
+import { CahierTextes } from "@/pages/CahierTextes";
+import { Examens } from "@/pages/Examens";
 import { Transport } from "@/pages/Transport";
 import { Sorties } from "@/pages/Sorties";
 import { Infirmerie } from "@/pages/Infirmerie";
@@ -144,6 +146,8 @@ export function EcoleApp() {
       titre: "Études", icone: BookOpen,
       liens: [
         { vers: "/notes", libelle: "Saisie des notes", court: "Notes", icone: ClipboardList, visible: notes && (peut("notes.saisir") || peut("notes.saisir_toutes")) },
+        { vers: "/cahier-de-textes", libelle: "Cahier de textes", court: "Cahier", icone: NotebookPen, visible: notes && (peut("cahier.tenir") || peut("cahier.viser")) },
+        { vers: "/examens", libelle: "Examens blancs", icone: FileBadge, visible: notes && (peut("examens.gerer") || peut("examens.noter")) },
         { vers: "/evaluations", libelle: "Calendrier des évaluations", icone: CalendarCheck, visible: notes && peut("notes.voir") },
         { vers: "/resultats", libelle: "Résultats et bulletins", icone: FileText, visible: notes && peut("notes.voir") },
         { vers: "/emploi-du-temps", libelle: "Emplois du temps", icone: CalendarDays, visible: notes && peut("eleves.voir") },
@@ -210,6 +214,8 @@ export function EcoleApp() {
       >
         {/* Un chauffeur n'a que son car : on l'y amène directement */}
         <Route index element={peut("transport.conduire") && !peut("eleves.voir") ? <Navigate to="/car" replace /> : <Accueil config={config} />} />
+        <Route path="cahier-de-textes" element={<CahierTextes />} />
+        <Route path="examens" element={<Examens />} />
         <Route path="caisse" element={<Caisse />} />
         <Route path="impayes" element={<Impayes />} />
         <Route path="depenses" element={<Depenses />} />

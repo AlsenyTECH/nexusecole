@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Award, Banknote, DoorOpen, HeartPulse, CalendarClock, CalendarDays, ChevronRight, ClipboardList, FileText, PartyPopper, ReceiptText, UserCheck, Wallet, Bus } from "lucide-react";
+import { ArrowLeft, Award, Banknote, DoorOpen, HeartPulse, CalendarClock, CalendarDays, ChevronRight, ClipboardList, FileText, PartyPopper, ReceiptText, UserCheck, Wallet, Bus, BookOpenText, FileBadge } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Bandeau, Indicateur, Liste, Pastille, Section } from "@/components/design";
 import { GrilleSemaine } from "@/components/Grille";
@@ -16,7 +16,7 @@ import type { Config, Creneau } from "@/lib/types";
 import { useRafraichir } from "@/lib/requetes";
 import { cn, ouvrirDocument } from "@/lib/utils";
 import { OngletActivites, OngletPorteMonnaie } from "./porteMonnaie";
-import { OngletSante, OngletSorties, OngletTransport, OngletVieScolaire } from "./vie";
+import { OngletCahier, OngletExamens, OngletSante, OngletSorties, OngletTransport, OngletVieScolaire } from "./vie";
 
 export type Enfant = {
   id: number; prenom: string; nom: string; matricule: string; sexe: "F" | "M"; date_naissance: string | null;
@@ -89,7 +89,9 @@ function CarteEnfant({ enfant, notes }: { enfant: Enfant; notes: boolean }) {
 
 const ONGLETS = [
   { cle: "notes", libelle: "Notes", icone: ClipboardList, module: "notes" },
+  { cle: "cahier", libelle: "Cahier de textes", icone: BookOpenText, module: "notes" },
   { cle: "a-venir", libelle: "Évaluations prévues", icone: CalendarClock, module: "notes" },
+  { cle: "examens", libelle: "Examens blancs", icone: FileBadge, module: "notes" },
   { cle: "emploi-du-temps", libelle: "Emploi du temps", icone: CalendarDays, module: "notes" },
   { cle: "bulletins", libelle: "Bulletins", icone: FileText, module: "notes" },
   { cle: "absences", libelle: "Absences", icone: UserCheck, module: "absences" },
@@ -137,6 +139,8 @@ export function FicheEnfant({ donnees }: { donnees?: Enfants }) {
         : !enfant.classe ? <EmptyState icon={UserCheck} title="Pas encore inscrit pour l'année en cours" />
         : actif?.cle === "vie-scolaire" ? <OngletVieScolaire id={enfant.id} />
         : actif?.cle === "activites" ? <OngletActivites id={enfant.id} />
+        : actif?.cle === "cahier" ? <OngletCahier id={enfant.id} />
+        : actif?.cle === "examens" ? <OngletExamens id={enfant.id} />
         : actif?.cle === "notes" ? <OngletNotes id={enfant.id} />
         : actif?.cle === "a-venir" ? <OngletAVenir id={enfant.id} />
         : actif?.cle === "emploi-du-temps" ? <OngletEmploiDuTemps id={enfant.id} />

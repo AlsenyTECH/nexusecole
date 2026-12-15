@@ -69,6 +69,8 @@ from gestion.views import (DepensesView, DepenseView, LectureFactureView, Petite
                            TresorerieView as TresorerieEcoleView)
 from transport.views import (ElevesTransportView, LigneView, LignesView, MesLignesView, PointageView,  # noqa: E402
                              SuiviView, TrajetView)
+from etudes.views import (CahierView, NotesEpreuveView, SeanceView, SessionActionView, SessionsView,  # noqa: E402
+                          SessionView)
 from gestion.views_rh import (AbsencesPersonnelView, BulletinPaieView, EmployesView, EmployeView, EtatPersonnelView,  # noqa: E402
                               JoursSansCoursView, PaieView, ReglagesPaieView)
 from viescolaire.views import (DisciplineView, FicheSortieView, InfirmerieView, PersonnesAutoriseesView,  # noqa: E402
@@ -115,6 +117,12 @@ urlpatterns = [
     path("api/depenses/<int:pk>", DepenseView.as_view()),
     path("api/petite-caisse", PetiteCaisseView.as_view()),
     path("api/tresorerie", TresorerieEcoleView.as_view()),
+    path("api/cahier-de-textes", CahierView.as_view()),
+    path("api/cahier-de-textes/<int:pk>", SeanceView.as_view()),
+    path("api/examens", SessionsView.as_view()),
+    path("api/examens/<int:pk>", SessionView.as_view()),
+    path("api/examens/<int:pk>/<str:action>", SessionActionView.as_view()),
+    path("api/epreuves/<int:pk>/notes", NotesEpreuveView.as_view()),
     path("api/transport/lignes", LignesView.as_view()),
     path("api/transport/lignes/<int:pk>", LigneView.as_view()),
     path("api/transport/eleves", ElevesTransportView.as_view()),
