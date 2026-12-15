@@ -52,6 +52,9 @@ CATALOGUE = {
     "discipline.voir": ("Vie scolaire", "Voir les incidents et les mérites des élèves"),
     "discipline.saisir": ("Vie scolaire", "Signaler un incident ou attribuer un mérite"),
     "signalements.traiter": ("Vie scolaire", "Lire et traiter les signalements anonymes (harcèlement, violences)"),
+    # Transport scolaire
+    "transport.gerer": ("Transport", "Gérer les lignes, les arrêts, les élèves transportés et suivre les cars"),
+    "transport.conduire": ("Transport", "Conduire ou accompagner un car : démarrer le trajet, pointer les montées et les descentes"),
     # Communication
     "messages.envoyer": ("Communication", "Voir la boîte d'envoi WhatsApp/SMS et relancer les familles"),
     # Administration

@@ -79,7 +79,8 @@ async function rafraichir(): Promise<boolean> {
  * on affiche ce dernier état au lieu d'une page d'erreur. */
 const CACHE = `nexus.cache.${espace.code ?? "hote"}`;
 const A_GARDER = [/^\/api\/moi$/, /^\/api\/ecole\/config$/, /^\/api\/annees$/, /^\/api\/classes\?/, /^\/api\/periodes\?/,
-  /^\/api\/cours\/mes-cours$/, /^\/api\/appel\?/, /^\/api\/evaluations/, /^\/api\/emploi-du-temps/];
+  /^\/api\/cours\/mes-cours$/, /^\/api\/appel\?/, /^\/api\/evaluations/, /^\/api\/emploi-du-temps/,
+  /^\/api\/transport\/mes-lignes$/, /^\/api\/transport\/trajets\/\d+$/];
 const lireCache = (): Record<string, unknown> => {
   try { return JSON.parse(sessionStorage.getItem(CACHE) || "{}"); } catch { return {}; }
 };

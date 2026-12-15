@@ -884,3 +884,67 @@ def remplir_volume(ecole):
                     Vente.objects.create(point_de_vente=pdv, eleve=insc.eleve, montant=-m.montant, mouvement=m, par=caissier,
                                          lignes=[{"article": repas.pk, "nom": repas.nom, "prix": repas.prix, "quantite": 1}])
         return True
+
+
+def remplir_transport(ecole):
+    """
+    Transport scolaire, pour la démonstration (idempotent) : deux lignes de Dakar avec leurs arrêts, un compte chauffeur,
+    les élèves abonnés répartis sur les arrêts (quelques-uns restent à affecter) et le ramassage de ce matin déjà fait.
+    """
+    from datetime import time
+
+    from django.db import transaction
+    from unittest import mock
+
+    from comptes.models import RoleEcole
+    from finances.models import Souscription
+    from transport import services
+    from transport.models import Affectation, Arret, Ligne
+
+    # Tout ou rien (pas de démo à moitié chargée), et aucun message réel aux parents fictifs : le bouchon englobe
+    # la transaction, car les notifications partent à sa validation.
+    with schema_context(ecole.schema_name), mock.patch("transport.services.notifier"), transaction.atomic():
+        if Ligne.objects.exists():
+            return False
+        directeur = Utilisateur.objects.filter(role=Role.DIRECTEUR).first()
+        role = RoleEcole.objects.filter(nom="Chauffeur / accompagnateur").first()
+        chauffeur = Utilisateur.objects.filter(email="chauffeur@lycee-demo.sn").first() or Utilisateur.objects.create_user(
+            "chauffeur@lycee-demo.sn", "Demo-Nexus-2026", prenom="Babacar", nom="Gning", role=Role.PERSONNEL, role_ecole=role)
+        trajets = {
+            "Ligne Nord": ("Car 1 (30 places)", "DK-4521-AB", 30, chauffeur, [
+                ("Parcelles Assainies U15", time(6, 40), time(17, 55), 14.7645, -17.4140),
+                ("Grand Yoff, station Shell", time(6, 55), time(17, 40), 14.7370, -17.4480),
+                ("Liberté 6, rond-point", time(7, 10), time(17, 25), 14.7247, -17.4622),
+                ("Sacré-Cœur 3, pharmacie", time(7, 20), time(17, 15), 14.7130, -17.4680)]),
+            "Ligne Corniche": ("Minibus 2 (18 places)", "DK-7730-C", 18, None, [
+                ("Ngor, village", time(6, 45), time(17, 50), 14.7480, -17.5150),
+                ("Mamelles, phare", time(6, 55), time(17, 40), 14.7260, -17.5000),
+                ("Ouakam, cité Assemblée", time(7, 5), time(17, 30), 14.7240, -17.4900),
+                ("Fann Résidence", time(7, 20), time(17, 15), 14.6950, -17.4680)]),
+        }
+        arrets = []
+        for nom, (vehicule, immat, places, conducteur, etapes) in trajets.items():
+            ligne = Ligne.objects.create(nom=nom, vehicule=vehicule, immatriculation=immat, places=places,
+                                         chauffeur=conducteur, telephone="77 555 01 0" + str(len(arrets) // 4 + 1))
+            arrets += [Arret.objects.create(ligne=ligne, nom=n, ordre=k, heure_matin=hm, heure_soir=hs, latitude=la, longitude=lo)
+                       for k, (n, hm, hs, la, lo) in enumerate(etapes)]
+        abonnes = list(Inscription.objects.filter(annee__active=True, statut=Inscription.Statut.ACTIVE,
+                                                  pk__in=Souscription.objects.filter(frais__categorie="transport", fin__isnull=True)
+                                                  .values("inscription")).order_by("pk")[:40])
+        enfant = Inscription.objects.filter(annee__active=True, eleve__liens__responsable__utilisateur__email="parent@lycee-demo.sn").first()
+        if enfant and enfant not in abonnes:
+            abonnes.insert(0, enfant)
+        for k, insc in enumerate(abonnes[:-3] if len(abonnes) > 6 else abonnes):
+            arret = arrets[2] if insc == enfant else arrets[k % len(arrets)]
+            Affectation.objects.create(inscription=insc, arret=arret, par=directeur,
+                                       sens="matin" if k % 9 == 8 else "aller_retour")
+        # Le ramassage de ce matin sur la Ligne Nord : fait, un élève absent à son arrêt, tout le monde arrivé
+        nord = Ligne.objects.get(nom="Ligne Nord")
+        trajet, _ = services.demarrer(nord, "matin", chauffeur)
+        eleves = [a.inscription.eleve for a in services.affectations(nord, "matin")]
+        for k, e in enumerate(eleves):
+            services.pointer(trajet, e, chauffeur, type_="absent" if k == 3 and e != getattr(enfant, "eleve", None) else None,
+                             manuel=k % 4 == 0)
+        services.arrivee_ecole(trajet, chauffeur)
+        services.terminer(trajet, chauffeur, car_verifie=True)
+        return True

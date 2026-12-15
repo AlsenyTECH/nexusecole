@@ -22,7 +22,7 @@ type Reglages = {
 };
 
 const TYPES: Record<string, string> = { recu: "Reçu", absence: "Absence", relance: "Relance", evaluation: "Évaluation", annonce: "Annonce",
-  sortie: "Sortie", sante: "Infirmerie", discipline: "Vie scolaire" };
+  sortie: "Sortie", sante: "Infirmerie", discipline: "Vie scolaire", transport: "Transport" };
 const STATUTS: Record<Message["statut"], [string, "vert" | "rouge" | "or" | "gris"]> = {
   envoye: ["Envoyé", "vert"], simule: ["À envoyer", "or"], en_attente: ["En attente", "gris"], echec: ["Échec", "rouge"],
 };

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Award, Banknote, DoorOpen, HeartPulse, CalendarClock, CalendarDays, ChevronRight, ClipboardList, FileText, PartyPopper, ReceiptText, UserCheck, Wallet } from "lucide-react";
+import { ArrowLeft, Award, Banknote, DoorOpen, HeartPulse, CalendarClock, CalendarDays, ChevronRight, ClipboardList, FileText, PartyPopper, ReceiptText, UserCheck, Wallet, Bus } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Bandeau, Indicateur, Liste, Pastille, Section } from "@/components/design";
 import { GrilleSemaine } from "@/components/Grille";
@@ -16,7 +16,7 @@ import type { Config, Creneau } from "@/lib/types";
 import { useRafraichir } from "@/lib/requetes";
 import { cn, ouvrirDocument } from "@/lib/utils";
 import { OngletActivites, OngletPorteMonnaie } from "./porteMonnaie";
-import { OngletSante, OngletSorties, OngletVieScolaire } from "./vie";
+import { OngletSante, OngletSorties, OngletTransport, OngletVieScolaire } from "./vie";
 
 export type Enfant = {
   id: number; prenom: string; nom: string; matricule: string; sexe: "F" | "M"; date_naissance: string | null;
@@ -97,6 +97,7 @@ const ONGLETS = [
   { cle: "porte-monnaie", libelle: "Porte-monnaie", icone: Wallet, module: "carte" },
   { cle: "activites", libelle: "Activités", icone: PartyPopper, module: "activites" },
   { cle: "sorties", libelle: "Sorties", icone: DoorOpen, module: "parents" },
+  { cle: "transport", libelle: "Car scolaire", icone: Bus, module: "parents" },
   { cle: "vie-scolaire", libelle: "Vie scolaire", icone: Award, module: "parents" },
   { cle: "sante", libelle: "Santé", icone: HeartPulse, module: "parents" },
 ];
@@ -131,6 +132,7 @@ export function FicheEnfant({ donnees }: { donnees?: Enfants }) {
       </div>
       {actif?.cle === "porte-monnaie" ? <OngletPorteMonnaie id={enfant.id} prenom={enfant.prenom} />
         : actif?.cle === "sorties" ? <OngletSorties id={enfant.id} prenom={enfant.prenom} />
+        : actif?.cle === "transport" ? <OngletTransport id={enfant.id} />
         : actif?.cle === "sante" ? <OngletSante id={enfant.id} />
         : !enfant.classe ? <EmptyState icon={UserCheck} title="Pas encore inscrit pour l'année en cours" />
         : actif?.cle === "vie-scolaire" ? <OngletVieScolaire id={enfant.id} />

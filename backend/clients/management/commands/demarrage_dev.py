@@ -53,6 +53,8 @@ class Command(BaseCommand):
             self.stdout.write("  Vie scolaire : sorties, dossier santé, infirmerie, discipline et un signalement anonyme.")
         if demo.remplir_gestion(ecole_demo):
             self.stdout.write("  Gestion : dépenses, petite caisse, personnel et paie du mois dernier.")
+        if demo.remplir_transport(ecole_demo):
+            self.stdout.write("  Transport : deux lignes, arrêts, élèves affectés, compte chauffeur, ramassage du matin.")
         if demo.remplir_ia(ecole_demo):
             self.stdout.write("  Aide à la décision : alerte de décrochage et appréciations de la 6e A à relire.")
         try:  # simple confort de démo : un échec ne doit jamais empêcher le serveur de démarrer

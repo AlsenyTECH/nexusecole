@@ -77,7 +77,7 @@ def expedier(m):
 # Cascade : application (gratuit) → WhatsApp → SMS
 # --------------------------------------------------------------------------- #
 TITRES = {"recu": "Paiement reçu", "absence": "Absence", "relance": "Scolarité", "evaluation": "Évaluation",
-          "annonce": "Message de l'école", "sortie": "Sortie de l'école", "sante": "Infirmerie", "discipline": "Vie scolaire"}
+          "annonce": "Message de l'école", "sortie": "Sortie de l'école", "sante": "Infirmerie", "discipline": "Vie scolaire", "transport": "Transport scolaire"}
 CANAL_APP = "app"
 
 

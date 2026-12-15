@@ -31,6 +31,7 @@ class Message(models.Model):
         SORTIE = "sortie", "Sortie de l'école"
         SANTE = "sante", "Santé"
         DISCIPLINE = "discipline", "Vie scolaire"
+        TRANSPORT = "transport", "Transport scolaire"
 
     class Statut(models.TextChoices):
         EN_ATTENTE = "en_attente", "En attente"

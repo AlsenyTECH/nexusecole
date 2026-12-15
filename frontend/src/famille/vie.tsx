@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Award, Bell, BellOff, BellRing, DoorOpen, HeartPulse, KeyRound } from "lucide-react";
+import { Award, Bell, BellOff, BellRing, Bus, DoorOpen, HeartPulse, KeyRound, MapPin, PhoneCall } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Champ, EnTete, Indicateur, Liste, Pastille, Section } from "@/components/design";
 import { AlerteSante } from "@/components/VieScolaire";
@@ -224,6 +224,68 @@ export function Notifications() {
           ))}
         </Liste>
       ) : data ? <EmptyState icon={Bell} title="Aucun message" description="Les messages de l'école apparaîtront ici." /> : null}
+    </div>
+  );
+}
+
+
+type TransportT = {
+  affectation: { ligne: string; vehicule: string; telephone: string; arret: string; sens: string; sens_libelle: string; heure_matin: string | null; heure_soir: string | null } | null;
+  en_route: { sens: "matin" | "soir"; sens_libelle: string; demarre_le: string; etat: string; arret_desservi: boolean; prochain_arret: string; minutes: number | null;
+    position: { latitude: number; longitude: number; le: string } | null } | null;
+  pointages: { id: number; le: string; type: string; type_libelle: string; sens: string; arret: string }[];
+};
+const ETATS_CAR: Record<string, string> = {
+  a_prendre: "Le car n'est pas encore passé à l'arrêt.", attendu: "Votre enfant n'est pas encore monté dans le car.", a_bord: "Votre enfant est dans le car.",
+  arrive: "Votre enfant est arrivé à l'école.", descendu: "Votre enfant est descendu du car.", absent: "Votre enfant n'a pas pris le car.",
+};
+
+/** Le car de mon enfant : sa ligne, son arrêt, le trajet en cours et les derniers pointages. */
+export function OngletTransport({ id }: { id: number }) {
+  const { data } = useQuery({ queryKey: ["famille", id, "transport"], queryFn: () => api<TransportT>(`/api/famille/enfants/${id}/transport`), refetchInterval: 20_000 });
+  if (!data) return <p className="text-muted-foreground">Chargement…</p>;
+  const a = data.affectation;
+  if (!a) return <EmptyState icon={Bus} title="Pas de transport scolaire" description="Votre enfant n'est rattaché à aucune ligne. Adressez-vous au secrétariat pour l'inscrire." />;
+  const t = data.en_route;
+  const h = (x: string | null) => (x ? x.slice(0, 5).replace(":", " h ") : "—");
+  return (
+    <div className="space-y-6">
+      {t ? (
+        <div className="space-y-2 rounded-2xl border border-primary/40 bg-primary-soft/50 p-4">
+          <div className="flex items-center gap-2 font-semibold"><Bus className="size-5 text-primary" /> {t.sens_libelle} en cours</div>
+          <p className="text-sm">{ETATS_CAR[t.etat] ?? ""}</p>
+          {t.minutes != null && (t.etat === "a_prendre" || (t.etat === "a_bord" && t.sens === "soir")) ? (
+            <p className="text-2xl font-bold text-primary">≈ {t.minutes} min <span className="text-sm font-normal text-muted-foreground">avant l'arrêt {a.arret}</span></p>
+          ) : t.prochain_arret && t.etat !== "arrive" && t.etat !== "descendu" ? <p className="text-sm text-muted-foreground">Prochain arrêt du car : {t.prochain_arret}</p> : null}
+          {t.position ? (
+            <Button asChild size="sm" variant="secondary">
+              <a href={`https://www.google.com/maps?q=${t.position.latitude},${t.position.longitude}`} target="_blank" rel="noreferrer"><MapPin /> Voir le car sur la carte ({dateHeure(t.position.le).split(" ").pop()})</a>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Indicateur icone={Bus} valeur={a.ligne} libelle={a.vehicule || "Ligne"} ton="bleu" />
+        <Indicateur icone={MapPin} valeur={a.arret} libelle="Arrêt" detail={a.sens_libelle} ton="vert" />
+        <Indicateur icone={Bell} valeur={`${h(a.heure_matin)} · ${h(a.heure_soir)}`} libelle="Heures prévues (matin · soir)" ton="or" />
+      </div>
+      {a.telephone ? <Button asChild variant="secondary"><a href={`tel:${a.telephone}`}><PhoneCall /> Appeler le car : {a.telephone}</a></Button> : null}
+      <Section titre="Derniers trajets">
+        {data.pointages.length ? (
+          <Liste>
+            {data.pointages.map((p) => (
+              <div key={p.id} className="flex items-center gap-3 p-3">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{p.type_libelle} · {p.arret}</div>
+                  <div className="text-xs text-muted-foreground">{dateHeure(p.le)} · {p.sens === "matin" ? "ramassage du matin" : "retour du soir"}</div>
+                </div>
+                <Pastille ton={p.type === "absent" ? "or" : p.type === "montee" ? "bleu" : "vert"}>{p.type_libelle}</Pastille>
+              </div>
+            ))}
+          </Liste>
+        ) : <p className="text-sm text-muted-foreground">Aucun trajet pointé pour l'instant.</p>}
+      </Section>
+      <p className="text-xs text-muted-foreground">La position du car n'est visible que pendant le trajet, et seulement pour la ligne de votre enfant.</p>
     </div>
   );
 }

@@ -68,7 +68,8 @@ class EnfantRubriqueView(BaseFamille):
     MODULES = {"notes": Module.NOTES, "a-venir": Module.NOTES, "bulletins": Module.NOTES,
                "emploi-du-temps": Module.NOTES, "scolarite": Module.FRAIS, "absences": Module.ABSENCES,
                "porte-monnaie": Module.CARTE, "activites": Module.ACTIVITES,
-               "sorties": Module.PARENTS, "sante": Module.PARENTS, "vie-scolaire": Module.PARENTS}
+               "sorties": Module.PARENTS, "sante": Module.PARENTS, "vie-scolaire": Module.PARENTS,
+               "transport": Module.PARENTS}
 
     def get(self, request, pk, rubrique):
         if rubrique not in self.MODULES:
@@ -78,6 +79,9 @@ class EnfantRubriqueView(BaseFamille):
         eleve = self.eleve(pk)
         if rubrique == "porte-monnaie":  # la carte ne dépend pas de l'inscription
             return Response(self.porte_monnaie(eleve))
+        if rubrique == "transport":
+            from transport.services import pour_famille
+            return Response(pour_famille(eleve))
         if rubrique in ("sorties", "sante"):
             return Response(getattr(self, rubrique)(eleve))
         insc = inscription_courante(eleve)

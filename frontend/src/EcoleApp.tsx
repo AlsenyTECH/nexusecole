@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Calculator, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound } from "lucide-react";
+import { AlertTriangle, Calculator, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound, Bus } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -55,6 +55,8 @@ import { ControleCaisse } from "@/pages/ControleCaisse";
 import { Certificat } from "@/pages/Certificat";
 import { ProtectionDonnees } from "@/pages/ProtectionDonnees";
 import { VerificationCertificat } from "@/pages/VerificationCertificat";
+import { Car } from "@/pages/Car";
+import { Transport } from "@/pages/Transport";
 import { Sorties } from "@/pages/Sorties";
 import { Infirmerie } from "@/pages/Infirmerie";
 import { Discipline } from "@/pages/Discipline";
@@ -154,6 +156,8 @@ export function EcoleApp() {
         { vers: "/appel", libelle: "Appel et absences", court: "Appel", icone: UserCheck, visible: absences && peut("absences.saisir") },
         { vers: "/controle", libelle: "Contrôle à l'entrée", court: "Contrôle", icone: ScanLine, visible: carte && peut("acces.controler") },
         { vers: "/sorties", libelle: "Sorties (remise des élèves)", court: "Sorties", icone: DoorOpen, visible: peut("sorties.controler") },
+        { vers: "/car", libelle: "Mon car", court: "Mon car", icone: Bus, visible: peut("transport.conduire") },
+        { vers: "/transport", libelle: "Transport scolaire", court: "Transport", icone: Bus, visible: peut("transport.gerer") },
         { vers: "/discipline", libelle: "Discipline et mérites", court: "Discipline", icone: Scale, visible: peut("discipline.voir") },
         { vers: "/infirmerie", libelle: "Infirmerie", icone: HeartPulse, visible: peut("sante.voir") },
         { vers: "/signalements", libelle: "Signalements anonymes", icone: Megaphone, visible: peut("signalements.traiter") },
@@ -196,7 +200,7 @@ export function EcoleApp() {
         element={
           <Layout
             groupes={groupes}
-            bas={["/", "/controle", "/sorties", "/vente", "/notes", "/appel", "/eleves", "/caisse", "/impayes"]}
+            bas={["/", "/car", "/controle", "/sorties", "/vente", "/notes", "/appel", "/eleves", "/caisse", "/impayes"]}
             marque={{ nom: config.nom, sousTitre: config.ville || "Espace établissement", logo: config.logo_url || undefined }}
             utilisateur={{ prenom: moi.prenom, nom: moi.nom || moi.email, detail: moi.role_nom || ROLES[moi.role] || moi.role }}
             deconnecter={deconnecter}
@@ -204,7 +208,8 @@ export function EcoleApp() {
           />
         }
       >
-        <Route index element={<Accueil config={config} />} />
+        {/* Un chauffeur n'a que son car : on l'y amène directement */}
+        <Route index element={peut("transport.conduire") && !peut("eleves.voir") ? <Navigate to="/car" replace /> : <Accueil config={config} />} />
         <Route path="caisse" element={<Caisse />} />
         <Route path="impayes" element={<Impayes />} />
         <Route path="depenses" element={<Depenses />} />
@@ -240,6 +245,8 @@ export function EcoleApp() {
         <Route path="recettes" element={<RapportCaisses />} />
         <Route path="controle-caisse" element={<ControleCaisse />} />
         <Route path="sorties" element={<Sorties />} />
+        <Route path="car" element={<Car />} />
+        <Route path="transport" element={<Transport />} />
         <Route path="infirmerie" element={<Infirmerie />} />
         <Route path="discipline" element={<Discipline />} />
         <Route path="signalements" element={<Signalements />} />
