@@ -15,17 +15,17 @@ from .test_isolation import HOTE_A, HOTE_B, MDP
 
 class RolesPersonnalisesTests(BaseFinances):
     def test_creer_attribuer_et_supprimer_un_role(self):
-        r = self.dir.post("/api/roles", {"nom": "Économe", "description": "Suit la caisse",
+        r = self.dir.post("/api/roles", {"nom": "Intendant", "description": "Suit la caisse",
                                          "permissions": ["frais.voir", "frais.rapports"]}, format="json")
         self.assertEqual(r.status_code, 201, r.content)
         role = r.json()["id"]
         self.assertFalse(r.json()["systeme"])
-        self.assertEqual(self.dir.post("/api/roles", {"nom": "économe", "permissions": []}, format="json").status_code, 400)
+        self.assertEqual(self.dir.post("/api/roles", {"nom": "intendant", "permissions": []}, format="json").status_code, 400)
 
         r = self.dir.post("/api/personnel", {"email": "econome@a.sn", "prenom": "Ndèye", "role_ecole": role,
                                              "mot_de_passe": MDP}, format="json")
         self.assertEqual(r.status_code, 201, r.content)
-        self.assertEqual((r.json()["role"], r.json()["role_nom"]), ("personnel", "Économe"))
+        self.assertEqual((r.json()["role"], r.json()["role_nom"]), ("personnel", "Intendant"))
         econome = self.auth(HOTE_A, "econome@a.sn")
         self.assertEqual(econome.get("/api/moi").json()["permissions"], ["frais.rapports", "frais.voir"])
         self.assertEqual(econome.get("/api/finances/impayes").status_code, 200)

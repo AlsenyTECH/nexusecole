@@ -48,7 +48,7 @@ class Migration(migrations.Migration):
                     "cours",
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.CASCADE,
-                        related_name="seances",
+                        related_name="seances_cahier",
                         to="pedagogie.cours",
                     ),
                 ),

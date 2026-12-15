@@ -9,7 +9,7 @@ from scolarite.models import AnneeScolaire, Classe, Inscription
 class Seance(models.Model):
     """Une ligne du cahier de textes : la leçon du jour et, s'il y en a, le travail à faire."""
 
-    cours = models.ForeignKey(Cours, on_delete=models.CASCADE, related_name="seances")
+    cours = models.ForeignKey(Cours, on_delete=models.CASCADE, related_name="seances_cahier")
     date = models.DateField()
     contenu = models.TextField(help_text="Ce qui a été fait en classe")
     devoirs = models.TextField(blank=True, help_text="Travail à faire à la maison")
