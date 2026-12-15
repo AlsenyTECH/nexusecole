@@ -1,5 +1,5 @@
 export type Config = {
-  nom: string; ville: string; logo_url: string; couleur_primaire: string; couleur_secondaire: string;
+  nom: string; ville: string; groupe?: string; logo_url: string; couleur_primaire: string; couleur_secondaire: string;
   modules: string[]; statut: string; lecture_seule: boolean;
   pays: string; indicatif: string; chiffres_telephone: number; devise: string;
 };

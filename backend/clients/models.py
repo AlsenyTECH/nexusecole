@@ -59,6 +59,8 @@ class Ecole(TenantMixin):
     nom = models.CharField(max_length=150)
     type_etablissement = models.CharField(max_length=30, choices=Type.choices, default=Type.PRIVE_LAIC)
     ville = models.CharField(max_length=80, blank=True)
+    groupe = models.CharField(max_length=80, blank=True, db_index=True,
+                              help_text="Nom du groupe scolaire : les écoles d'un même promoteur portent le même nom")
     pays = models.CharField(max_length=2, choices=CHOIX_PAYS, default="SN",
                             help_text="Fixe l'indicatif téléphonique, la monnaie et le fuseau horaire")
     telephone = models.CharField(max_length=30, blank=True)

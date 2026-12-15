@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { api, messageErreur, post, type Page } from "@/lib/api";
+import { api, messageErreur, patch, post, type Page } from "@/lib/api";
 import { date, fcfa } from "@/lib/format";
 import { useRafraichir } from "@/lib/requetes";
 import { adresseEcole, espace } from "@/lib/ecole";
@@ -17,7 +17,7 @@ const PAYS: Record<string, string> = {
   SN: "Sénégal", ML: "Mali", GN: "Guinée", GM: "Gambie", MR: "Mauritanie", GW: "Guinée-Bissau",
   CI: "Côte d'Ivoire", BF: "Burkina Faso", NE: "Niger", TG: "Togo", BJ: "Bénin",
 };
-type Ecole = { id: number; nom: string; domaine: string; statut: string; forfait: string | null; ville: string; pays: string; fin_essai: string | null; couleur_primaire: string };
+type Ecole = { id: number; nom: string; domaine: string; statut: string; forfait: string | null; ville: string; groupe: string; pays: string; fin_essai: string | null; couleur_primaire: string };
 type Forfait = { code: string; nom: string; prix_mensuel: number; max_eleves: number | null };
 type Facture = { id: number; numero: string; ecole_nom: string; montant: number; echeance: string; statut: string; moyen_paiement: string };
 type Stats = { ecoles_total: number; ecoles_par_statut: Record<string, number>; revenu_mensuel_recurrent: number; factures_impayees: number };
@@ -64,6 +64,17 @@ export function Ecoles() {
   const rafraichir = useRafraichir();
   const { data: ecoles } = useQuery({ queryKey: ["ecoles"], queryFn: async () => (await api<Page<Ecole>>("/api/admin/ecoles")).results });
   const [nouvelle, setNouvelle] = useState(new URLSearchParams(location.search).get("nouvelle") === "1");
+  const rattacher = async (e: Ecole) => {
+    const nom = prompt(`Groupe scolaire de « ${e.nom} » (laisser vide pour aucun).\nLes écoles d'un même promoteur portent exactement le même nom.`, e.groupe ?? "");
+    if (nom === null) return;
+    try {
+      await patch(`/api/admin/ecoles/${e.id}`, { groupe: nom.trim() });
+      toast.success(nom.trim() ? "École rattachée au groupe" : "École sortie du groupe");
+      rafraichir("ecoles");
+    } catch (err) {
+      toast.error(messageErreur(err));
+    }
+  };
   const agir = async (chemin: string, corps: object = {}, message = "C'est fait") => {
     try {
       await post(chemin, corps);
@@ -89,6 +100,7 @@ export function Ecoles() {
               <span className="text-sm text-muted-foreground">{e.forfait ?? "—"}</span>
               <div className="flex flex-col items-end"><Statut s={e.statut} />{e.statut === "essai" && e.fin_essai ? <span className="mt-0.5 text-[11px] text-muted-foreground">jusqu'au {date(e.fin_essai)}</span> : null}</div>
               <div className="flex flex-wrap gap-1.5">
+                <Button size="sm" variant="ghost" onClick={() => rattacher(e)}>{e.groupe ? `Groupe : ${e.groupe}` : "Groupe…"}</Button>
                 <Button size="sm" variant="secondary" onClick={() => agir(`/api/admin/ecoles/${e.id}/facturer`, { mois: 1 }, "Facture d'un mois émise")}>Facturer 1 mois</Button>
                 <Button size="sm" variant="secondary" onClick={() => agir(`/api/admin/ecoles/${e.id}/facturer`, { mois: 10 }, "Facture annuelle émise (2 mois offerts)")}>Facturer l'année</Button>
                 {e.statut === "suspendu"

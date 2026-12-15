@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from clients.models import Module
-from comptes.permissions import AbonnementValide, ModuleActif, permission
+from comptes.permissions import un_des, AbonnementValide, ModuleActif, permission
 from scolarite.models import Classe, Inscription
 from scolarite.perimetre import classe_visible
 
@@ -145,7 +145,7 @@ class NotesPhotoView(APIView):
 class AssistantView(APIView):
     """POST {question} → {reponse, actions} à partir des chiffres anonymisés de l'école."""
 
-    permission_classes = [AbonnementValide, permission("journal.voir")]
+    permission_classes = [AbonnementValide, un_des("pilotage.voir", "journal.voir")]
     throttle_scope = "ia"
 
     def post(self, request):

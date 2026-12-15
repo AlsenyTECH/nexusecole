@@ -26,7 +26,7 @@ class EcoleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Ecole
         fields = [
-            "id", "nom", "schema_name", "domaine", "type_etablissement", "ville", "pays", "telephone", "email",
+            "id", "nom", "schema_name", "domaine", "type_etablissement", "ville", "groupe", "pays", "telephone", "email",
             "logo_url", "couleur_primaire", "couleur_secondaire", "statut", "forfait",
             "modules_supplementaires", "modules_actifs", "hebergement", "fin_essai", "cree_le",
         ]

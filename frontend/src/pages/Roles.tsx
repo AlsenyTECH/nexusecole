@@ -50,7 +50,7 @@ export function Roles() {
   return (
     <div className="space-y-6">
       <EnTete titre="Rôles et droits"
-        sousTitre="Chaque rôle donne des droits, fonctionnalité par fonctionnalité. Le rôle de chacun se choisit dans Personnel ou Enseignants."
+        sousTitre="Les droits sont rangés comme le menu : donner à un rôle les droits d'une rubrique, c'est ouvrir cette rubrique aux agents qui ont ce rôle. Le rôle de chacun se choisit dans Personnel ou Enseignants."
         actions={<Button onClick={() => setEdition("nouveau")}><Plus /> Nouveau rôle</Button>} />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -156,6 +156,13 @@ function RoleForm({ edition, fermer, donnees }: { edition: Edition; fermer: () =
       return n;
     });
   }
+  function rubrique(codes: string[], oui: boolean) {
+    setChoisis((s) => {
+      const n = new Set(s);
+      for (const c of codes) if (oui) { if (mesDroits.has(c)) n.add(c); } else n.delete(c);
+      return n;
+    });
+  }
   function partirDe(id: string) {
     const r = donnees.roles.find((x) => String(x.id) === id);
     if (r) setChoisis(new Set(r.permissions.filter((p) => mesDroits.has(p))));
@@ -207,9 +214,18 @@ function RoleForm({ edition, fermer, donnees }: { edition: Edition; fermer: () =
             </>
           ) : null}
           <div className="space-y-4">
-            {parGroupe(donnees.permissions).map(([groupe, liste]) => (
-              <fieldset key={groupe} className="rounded-xl border border-border p-3">
-                <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{groupe}</legend>
+            {parGroupe(donnees.permissions).map(([groupe, liste]) => {
+              const codes = liste.map((d) => d.code);
+              const coches = codes.filter((c) => fige || choisis.has(c)).length;
+              return (
+              <fieldset key={groupe} className={cn("rounded-xl border p-3", coches ? "border-primary/40 bg-primary-soft/30" : "border-border")}>
+                <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{groupe} <span className="chiffres font-normal normal-case">· {coches}/{codes.length}</span></legend>
+                {!fige ? (
+                  <div className="-mt-1 mb-2 flex justify-end gap-3 text-xs">
+                    <button type="button" className="text-primary hover:underline" onClick={() => rubrique(codes, true)}>Toute la rubrique</button>
+                    <button type="button" className="text-muted-foreground hover:underline" onClick={() => rubrique(codes, false)}>Aucun</button>
+                  </div>
+                ) : null}
                 <div className="space-y-2.5">
                   {liste.map((d) => {
                     const pasLeMien = !mesDroits.has(d.code) && !choisis.has(d.code);
@@ -226,7 +242,8 @@ function RoleForm({ edition, fermer, donnees }: { edition: Edition; fermer: () =
                   })}
                 </div>
               </fieldset>
-            ))}
+              );
+            })}
           </div>
           <div className="sticky -bottom-6 -mx-6 -mb-6 flex items-center justify-between gap-2 border-t border-border bg-card/95 px-6 py-3 backdrop-blur">
             <span className="text-sm text-muted-foreground">{fige ? "Tous les droits" : `${choisis.size} droit${choisis.size > 1 ? "s" : ""}`}</span>

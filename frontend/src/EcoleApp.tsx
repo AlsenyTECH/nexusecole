@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Calculator, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound, Bus, FileBadge, NotebookPen, Inbox } from "lucide-react";
+import { AlertTriangle, Calculator, DoorOpen, HeartPulse, Megaphone, Scale, Gauge, Wallet, ArrowLeftRight, Banknote, BookOpen, Building2, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardList, CreditCard, FileText, GraduationCap, Home, Landmark, Layers, LockKeyhole, MessagesSquare, PartyPopper, ReceiptText, Repeat, ScanLine, ShieldCheck, Store, UserCheck, UsersRound, Bus, FileBadge, NotebookPen, Inbox, Network, Settings } from "lucide-react";
 import { AlerteAnnee } from "@/components/AlerteAnnee";
 import { Connexion } from "@/components/Connexion";
 import { Layout, type Groupe } from "@/components/Layout";
@@ -42,6 +42,7 @@ import { Resultats } from "@/pages/Resultats";
 import { Appreciations } from "@/pages/Appreciations";
 import { ExportMinistere } from "@/pages/ExportMinistere";
 import { Pilotage } from "@/pages/Pilotage";
+import { GroupeScolaire } from "@/pages/GroupeScolaire";
 import { Equipe } from "@/pages/Equipe";
 import { ImportEleves } from "@/pages/ImportEleves";
 import { Etablissement } from "@/pages/Etablissement";
@@ -116,42 +117,38 @@ export function EcoleApp() {
   const absences = config.modules.includes("absences");
   const carte = config.modules.includes("carte");
   const activites = config.modules.includes("activites");
-  // Menu organisé par service, comme dans un établissement : chacun ouvre la section de son travail.
+  // Menu rangé par service, dans le même ordre que l'écran « Rôles et droits » :
+  // ouvrir une rubrique à un agent, c'est lui donner les droits de cette rubrique.
   const groupes: Groupe[] = [
     {
       titre: "",
       liens: [{ vers: "/", libelle: "Accueil", icone: Home }],
     },
     {
-      titre: "Direction", icone: Gauge,
+      titre: "Pilotage", icone: Gauge,
       liens: [
-        { vers: "/pilotage", libelle: "Tableau de bord", court: "Pilotage", icone: Gauge, visible: peut("journal.voir") },
-        { vers: "/equipe", libelle: "Équipe et comptes", icone: UsersRound, visible: peut("utilisateurs.gerer") || peut("roles.gerer") },
-        { vers: "/messages", libelle: "Messages aux familles", icone: MessagesSquare, visible: peut("messages.envoyer") },
+        { vers: "/pilotage", libelle: "Tableau de bord", court: "Pilotage", icone: Gauge, visible: peut("pilotage.voir") || peut("journal.voir") },
+        { vers: "/groupe", libelle: "Groupe scolaire", icone: Network, visible: !!config.groupe && moi.role === "directeur" },
         { vers: "/ministere", libelle: "Remontées au ministère", icone: Landmark, visible: peut("eleves.gerer") },
-        { vers: "/etablissement", libelle: "Établissement", icone: Building2, visible: peut("scolarite.parametrer") },
-        { vers: "/securite", libelle: "Sécurité et données", icone: LockKeyhole, visible: peut("journal.voir") || peut("donnees.exporter") },
-        { vers: "/donnees-personnelles", libelle: "Données personnelles (CDP)", icone: ShieldCheck, visible: peut("journal.voir") },
       ],
     },
     {
-      titre: "Scolarité", icone: GraduationCap,
+      titre: "Élèves et inscriptions", icone: GraduationCap,
       liens: [
         { vers: "/eleves", libelle: "Élèves", icone: GraduationCap, visible: peut("eleves.voir") },
         { vers: "/admissions", libelle: "Préinscriptions", icone: Inbox, visible: peut("admissions.traiter") },
         { vers: "/classes", libelle: "Classes et années", icone: Layers, visible: peut("eleves.voir") },
         { vers: "/fin-annee", libelle: "Passages et réinscriptions", icone: Repeat, visible: peut("notes.valider") || peut("inscriptions.gerer") },
-        { vers: "/cartes", libelle: "Cartes scolaires", icone: CreditCard, visible: carte && peut("cartes.gerer") },
-        { vers: "/activites", libelle: "Activités", icone: PartyPopper, visible: activites && peut("activites.gerer") },
+        { vers: "/cartes", libelle: "Cartes scolaires (QR, NFC)", icone: CreditCard, visible: carte && peut("cartes.gerer") },
       ],
     },
     {
-      titre: "Études", icone: BookOpen,
+      titre: "Pédagogie", icone: BookOpen,
       liens: [
         { vers: "/notes", libelle: "Saisie des notes", court: "Notes", icone: ClipboardList, visible: notes && (peut("notes.saisir") || peut("notes.saisir_toutes")) },
         { vers: "/cahier-de-textes", libelle: "Cahier de textes", court: "Cahier", icone: NotebookPen, visible: notes && (peut("cahier.tenir") || peut("cahier.viser")) },
-        { vers: "/examens", libelle: "Examens blancs", icone: FileBadge, visible: notes && (peut("examens.gerer") || peut("examens.noter")) },
         { vers: "/evaluations", libelle: "Calendrier des évaluations", icone: CalendarCheck, visible: notes && peut("notes.voir") },
+        { vers: "/examens", libelle: "Examens blancs", icone: FileBadge, visible: notes && (peut("examens.gerer") || peut("examens.noter")) },
         { vers: "/resultats", libelle: "Résultats et bulletins", icone: FileText, visible: notes && peut("notes.voir") },
         { vers: "/emploi-du-temps", libelle: "Emplois du temps", icone: CalendarDays, visible: notes && peut("eleves.voir") },
         { vers: "/cours", libelle: "Matières et professeurs", icone: BookOpenCheck, visible: notes && peut("scolarite.parametrer") },
@@ -163,28 +160,49 @@ export function EcoleApp() {
         { vers: "/appel", libelle: "Appel et absences", court: "Appel", icone: UserCheck, visible: absences && peut("absences.saisir") },
         { vers: "/controle", libelle: "Contrôle à l'entrée", court: "Contrôle", icone: ScanLine, visible: carte && peut("acces.controler") },
         { vers: "/sorties", libelle: "Sorties (remise des élèves)", court: "Sorties", icone: DoorOpen, visible: peut("sorties.controler") },
-        { vers: "/car", libelle: "Mon car", court: "Mon car", icone: Bus, visible: peut("transport.conduire") },
-        { vers: "/transport", libelle: "Transport scolaire", court: "Transport", icone: Bus, visible: peut("transport.gerer") },
         { vers: "/discipline", libelle: "Discipline et mérites", court: "Discipline", icone: Scale, visible: peut("discipline.voir") },
         { vers: "/infirmerie", libelle: "Infirmerie", icone: HeartPulse, visible: peut("sante.voir") },
         { vers: "/signalements", libelle: "Signalements anonymes", icone: Megaphone, visible: peut("signalements.traiter") },
       ],
     },
     {
-      titre: "Finances", icone: Banknote,
+      titre: "Frais de scolarité", icone: Banknote,
       liens: [
-        { vers: "/caisse", libelle: "Encaisser les frais", court: "Encaisser", icone: Banknote, visible: frais && peut("frais.encaisser") },
+        { vers: "/caisse", libelle: "Encaisser", court: "Encaisser", icone: Banknote, visible: frais && peut("frais.encaisser") },
         { vers: "/impayes", libelle: "Impayés et relances", court: "Impayés", icone: AlertTriangle, visible: frais && peut("frais.rapports") },
-        { vers: "/rapprochement", libelle: "Rapprochement Wave / OM", icone: ArrowLeftRight, visible: frais && peut("frais.encaisser") },
         { vers: "/recettes", libelle: "Recettes de la journée", icone: ReceiptText, visible: frais && peut("frais.rapports") },
+        { vers: "/rapprochement", libelle: "Rapprochement Wave / OM", icone: ArrowLeftRight, visible: frais && peut("frais.encaisser") },
         { vers: "/controle-caisse", libelle: "Contrôle des caisses", icone: ShieldCheck, visible: frais && peut("caisse.superviser") },
+        { vers: "/frais", libelle: "Grille des frais", icone: Wallet, visible: frais && peut("frais.voir") },
+      ],
+    },
+    {
+      titre: "Services annexes", icone: Store,
+      liens: [
+        { vers: "/vente", libelle: "Cantine et boutique", court: "Vente", icone: Store, visible: carte && peut("ventes.encaisser") },
+        { vers: "/caisses", libelle: "Points de vente et guichets", icone: Store, visible: carte && peut("ventes.parametrer") },
+        { vers: "/car", libelle: "Mon car", court: "Mon car", icone: Bus, visible: peut("transport.conduire") },
+        { vers: "/transport", libelle: "Transport scolaire", court: "Transport", icone: Bus, visible: peut("transport.gerer") },
+        { vers: "/activites", libelle: "Activités et sorties payantes", icone: PartyPopper, visible: activites && peut("activites.gerer") },
+      ],
+    },
+    {
+      titre: "Comptabilité et RH", icone: Calculator,
+      liens: [
         { vers: "/tresorerie", libelle: "Trésorerie", icone: Scale, visible: peut("tresorerie.voir") },
         { vers: "/depenses", libelle: "Dépenses", icone: ReceiptText, visible: peut("depenses.saisir") || peut("depenses.valider") || peut("tresorerie.voir") },
         { vers: "/personnel-rh", libelle: "Personnel et vacations", icone: UsersRound, visible: peut("personnel.pointer") || peut("paie.gerer") },
         { vers: "/paie", libelle: "Paie", icone: Calculator, visible: peut("paie.gerer") },
-        { vers: "/frais", libelle: "Grille des frais", icone: Wallet, visible: frais && peut("frais.voir") },
-        { vers: "/vente", libelle: "Cantine et boutique", court: "Vente", icone: Store, visible: carte && peut("ventes.encaisser") },
-        { vers: "/caisses", libelle: "Caisses et guichets", icone: Store, visible: carte && peut("ventes.parametrer") },
+      ],
+    },
+    {
+      titre: "Administration", icone: Settings,
+      liens: [
+        { vers: "/equipe", libelle: "Utilisateurs et rôles", icone: UsersRound, visible: peut("utilisateurs.gerer") || peut("roles.gerer") },
+        { vers: "/messages", libelle: "Messages aux familles", icone: MessagesSquare, visible: peut("messages.envoyer") },
+        { vers: "/etablissement", libelle: "Établissement", icone: Building2, visible: peut("scolarite.parametrer") },
+        { vers: "/securite", libelle: "Sécurité et données", icone: LockKeyhole, visible: peut("journal.voir") || peut("donnees.exporter") },
+        { vers: "/donnees-personnelles", libelle: "Données personnelles (CDP)", icone: ShieldCheck, visible: peut("journal.voir") },
       ],
     },
   ];
@@ -240,6 +258,7 @@ export function EcoleApp() {
         <Route path="resultats/appreciations" element={<Appreciations />} />
         <Route path="ministere" element={<ExportMinistere />} />
         <Route path="pilotage" element={<Pilotage />} />
+        <Route path="groupe" element={<GroupeScolaire />} />
         <Route path="equipe" element={<Equipe />} />
         <Route path="cours" element={<Cours />} />
         <Route path="emploi-du-temps" element={<EmploiDuTemps />} />

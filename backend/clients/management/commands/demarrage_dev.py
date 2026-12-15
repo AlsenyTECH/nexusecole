@@ -37,6 +37,9 @@ class Command(BaseCommand):
         if "paiement_mobile" not in (ecole_demo.modules_supplementaires or []):
             ecole_demo.modules_supplementaires = [*(ecole_demo.modules_supplementaires or []), "paiement_mobile"]
             ecole_demo.save(update_fields=["modules_supplementaires"])
+        if not ecole_demo.groupe:  # la page « Groupe scolaire » se voit ; d'autres écoles s'y rattachent depuis la console
+            ecole_demo.groupe = "Groupe scolaire Démo"
+            ecole_demo.save(update_fields=["groupe"])
         if demo.remplir_carte(ecole_demo):
             self.stdout.write("  Services, cartes, porte-monnaie, cantine, boutique et activités de démonstration ajoutés.")
         if demo.remplir_edt(ecole_demo):

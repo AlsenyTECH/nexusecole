@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from clients.models import Module
-from comptes.permissions import AbonnementValide, permission
+from comptes.permissions import AbonnementValide, un_des
 
 from .models import AnneeScolaire, Classe, Eleve, Inscription
 
@@ -26,7 +26,7 @@ def _demi_journees(debut, fin):
 
 
 class PilotageView(APIView):
-    permission_classes = [AbonnementValide, permission("journal.voir")]
+    permission_classes = [AbonnementValide, un_des("pilotage.voir", "journal.voir")]
 
     def get(self, request):
         from pedagogie.models import Absence, Periode

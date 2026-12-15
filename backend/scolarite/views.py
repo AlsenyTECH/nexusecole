@@ -36,6 +36,7 @@ class ConfigEcoleView(APIView):
         return Response({
             "nom": ecole.nom,
             "ville": ecole.ville,
+            "groupe": ecole.groupe,
             "pays": ecole.pays,
             "indicatif": ecole.infos_pays.indicatif,
             "chiffres_telephone": ecole.infos_pays.chiffres,

@@ -1,5 +1,6 @@
 """URLs servies sur le sous-domaine d'une école."""
 from django.http import JsonResponse
+from clients.groupe import GroupeView
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
@@ -91,6 +92,7 @@ urlpatterns = [
     path("api/ecole/export", ExportDonneesView.as_view()),
     path("api/exports/ministere", ExportMinistereView.as_view()),
     path("api/pilotage", PilotageView.as_view()),
+    path("api/groupe", GroupeView.as_view()),
     path("api/recherche", RechercheView.as_view()),
     path("api/eleves/import", ImportElevesView.as_view()),
     path("api/ecole/demarrage", DemarrageView.as_view()),

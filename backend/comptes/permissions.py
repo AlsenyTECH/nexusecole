@@ -57,6 +57,19 @@ def permission(lecture, ecriture=None):
     return _Permission
 
 
+def un_des(*codes):
+    """Accès dès que la personne a l'un des droits cités (lecture comme écriture)."""
+
+    class _UnDes(BasePermission):
+        message = "Vous n'avez pas le droit d'effectuer cette action."
+
+        def has_permission(self, request, view):
+            u = request.user
+            return bool(u and u.is_authenticated and any(u.a_permission(c) for c in codes))
+
+    return _UnDes
+
+
 class ModuleActif(BasePermission):
     """La vue déclare `module_requis` ; refusé si le forfait de l'école ne l'inclut pas."""
 
