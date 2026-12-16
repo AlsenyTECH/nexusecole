@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from clients.models import Module
 from comptes.permissions import AbonnementValide, ModuleActif, permission
 from scolarite.models import Inscription
-from scolarite.perimetre import filtrer
+from scolarite.perimetre import classe_visible, filtrer
 
 from . import services
 from .models import Caisse, Echeance, Frais, Paiement, Souscription
@@ -85,9 +85,18 @@ class SituationView(APIView):
     def get(self, request, pk):
         inscription = get_object_or_404(Inscription.objects.select_related("eleve", "classe"), pk=pk)
         s = services.situation(inscription)
+        eleve = inscription.eleve
+        responsable = None
+        # Le téléphone des parents suit le droit de voir les élèves, dans les classes que la personne voit
+        if request.user.a_permission("eleves.voir") and classe_visible(request.user, inscription.classe):
+            from messagerie.services import contact
+            nom, telephone = contact(eleve)
+            responsable = {"nom": nom or "", "telephone": telephone} if telephone else None
         return Response({
             "inscription": inscription.pk,
-            "eleve": str(inscription.eleve),
+            "eleve": str(eleve),
+            "eleve_id": eleve.pk, "nom": f"{eleve.prenom} {eleve.nom}", "matricule": eleve.matricule,
+            "responsable": responsable,
             "classe": inscription.classe.nom,
             "total": s["total"], "paye": s["paye"], "reste": s["reste"], "en_retard": s["en_retard"],
             "echeances": EcheanceSerializer(s["echeances"], many=True).data,
@@ -472,6 +481,26 @@ class EcheancierView(APIView):
 # --------------------------------------------------------------------------- #
 # Clôture de caisse à l'aveugle et contrôle des anomalies
 # --------------------------------------------------------------------------- #
+class GuichetView(APIView):
+    """
+    Poste de travail du caissier : ce qu'il a encaissé aujourd'hui et, pour qui voit les impayés,
+    les élèves attendus (échéances de la semaine, sinon retards récents).
+    """
+
+    module_requis = Module.FRAIS
+    permission_classes = [AbonnementValide, ModuleActif, permission("frais.encaisser")]
+
+    def get(self, request):
+        from messagerie.models import ReglagesMessages
+
+        u = request.user
+        return Response({
+            "ma_caisse": services.ma_caisse(u),
+            "file": services.file_du_guichet(u) if u.a_permission("frais.rapports") else None,
+            "recu_aux_familles": ReglagesMessages.actuels().envoi_recu,
+        })
+
+
 class ClotureCaisseView(APIView):
     """
     POST : le caissier déclare les espèces comptées ; la réponse ne révèle ni l'attendu ni l'écart

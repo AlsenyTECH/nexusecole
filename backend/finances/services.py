@@ -284,3 +284,74 @@ def recus_manquants(annee=None):
     presents = {int(n[len(prefixe):]) for n in Paiement.objects.filter(numero_recu__startswith=prefixe)
                 .values_list("numero_recu", flat=True) if n[len(prefixe):].isdigit()}
     return [f"{prefixe}{i:06d}" for i in range(1, compteur.dernier + 1) if i not in presents][:50]
+
+
+# --------------------------------------------------------------------------- #
+# Guichet
+# --------------------------------------------------------------------------- #
+def ma_caisse(caissier, jour=None):
+    """
+    Ce que la personne a elle-même encaissé aujourd'hui (jamais la caisse des collègues).
+
+    Sans le droit de voir la caisse (frais.rapports ou caisse.superviser), les espèces ne sont pas chiffrées :
+    la clôture se fait à l'aveugle, le montant attendu ne doit donc pas s'afficher au guichet. Le total général
+    est masqué lui aussi, sinon il suffirait d'en retirer les paiements mobiles.
+    """
+    from django.db.models import Count, Min, Sum
+
+    from .models import ClotureCaisse
+
+    jour = jour or timezone.localdate()
+    masquees = not (caissier.a_permission("frais.rapports") or caissier.a_permission("caisse.superviser"))
+    miens = Paiement.objects.filter(encaisse_par=caissier, encaisse_le__date=jour, annule=False)
+    libelles = dict(Paiement.Moyen.choices)
+    par_moyen = list(miens.values("moyen").annotate(total=Sum("montant"), nombre=Count("id")).order_by("-total", "moyen"))
+    return {
+        "nombre": sum(m["nombre"] for m in par_moyen),
+        "total": None if masquees else sum(m["total"] for m in par_moyen),
+        "especes_masquees": masquees,
+        "par_moyen": [{"moyen": m["moyen"], "libelle": libelles.get(m["moyen"], m["moyen"]), "nombre": m["nombre"],
+                       "total": None if masquees and m["moyen"] == Paiement.Moyen.ESPECES else m["total"]} for m in par_moyen],
+        "premier_recu": miens.aggregate(d=Min("encaisse_le"))["d"],
+        "derniere_cloture": ClotureCaisse.objects.filter(caissier=caissier).order_by("-le").values_list("le", flat=True).first(),
+        "derniers": [{"id": x.id, "numero_recu": x.numero_recu, "eleve": str(x.inscription.eleve), "montant": x.montant,
+                      "moyen": x.get_moyen_display(), "encaisse_le": x.encaisse_le}
+                     for x in miens.select_related("inscription__eleve")[:5]],
+    }
+
+
+def file_du_guichet(utilisateur, jour=None, limite=8):
+    """
+    Qui est attendu au guichet : les élèves dont une échéance tombe cette semaine (du lundi au dimanche) ;
+    s'il n'y en a aucune, les retards les plus récents. Limité aux classes que la personne voit.
+    """
+    from datetime import timedelta
+
+    from scolarite.models import Inscription
+    from scolarite.perimetre import filtrer
+
+    jour = jour or timezone.localdate()
+    lundi = jour - timedelta(days=jour.weekday())
+    ouvertes = filtrer(Echeance.objects.filter(inscription__statut=Inscription.Statut.ACTIVE), utilisateur, "inscription__classe") \
+        .avec_soldes().filter(reste__gt=0)
+    periode = "semaine"
+    lignes = list(ouvertes.filter(date_limite__gte=lundi, date_limite__lte=lundi + timedelta(days=6))
+                  .values_list("inscription_id", "reste", "date_limite"))
+    if not lignes:
+        periode = "retards"
+        lignes = list(ouvertes.filter(date_limite__lt=jour).values_list("inscription_id", "reste", "date_limite"))
+    # Par élève : ce qu'il doit, et la date qui compte (la première de la semaine, ou le retard le plus récent)
+    dus = {}
+    for inscription, reste, limite_le in lignes:
+        du, le = dus.get(inscription, (0, limite_le))
+        dus[inscription] = (du + reste, min(le, limite_le) if periode == "semaine" else max(le, limite_le))
+    if periode == "semaine":
+        ordre = sorted(dus.items(), key=lambda x: (x[1][1], -x[1][0], x[0]))
+    else:
+        ordre = sorted(dus.items(), key=lambda x: (-x[1][1].toordinal(), -x[1][0], x[0]))
+    fiches = Inscription.objects.select_related("eleve", "classe").in_bulk([i for i, _ in ordre[:limite]])
+    return {
+        "periode": periode, "eleves": len(dus), "montant": sum(du for du, _ in dus.values()),
+        "lignes": [{"inscription": i, "eleve": f"{fiches[i].eleve.prenom} {fiches[i].eleve.nom}", "matricule": fiches[i].eleve.matricule,
+                    "classe": fiches[i].classe.nom, "du": du, "date": le} for i, (du, le) in ordre[:limite]],
+    }

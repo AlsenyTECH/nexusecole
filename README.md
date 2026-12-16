@@ -18,9 +18,9 @@ ou sombre au choix de chacun ; polices Bricolage Grotesque et DM Sans embarquée
 |---|---|
 | ![Accueil](docs/captures/02-accueil.png) | ![Fiche élève](docs/captures/04-fiche-eleve.png) |
 
-| Encaissement (Wave, OM, espèces…) | Reçu imprimable |
+| Guichet du caissier (Wave, OM, espèces…) | Reçu imprimable |
 |---|---|
-| ![Encaissement](docs/captures/05-encaissement.png) | ![Reçu](docs/captures/07-recu.png) |
+| ![Guichet](docs/captures/05-encaissement.png) | ![Reçu](docs/captures/07-recu.png) |
 
 | Impayés avec relance WhatsApp | Rôles et droits configurables |
 |---|---|
@@ -155,6 +155,7 @@ Lancer les tests : `cd backend && python manage.py test`
 | GET, POST | `/api/paiements` | encaisser (imputation automatique, reçu numéroté) |
 | POST, GET | `/api/paiements/{id}/annuler`, `/api/paiements/{id}/recu` | annulation avec motif, données du reçu |
 | GET | `/api/finances/impayes`, `/api/finances/caisse?date=` | impayés, caisse du jour |
+| GET | `/api/finances/guichet` | poste du caissier : sa caisse du jour (espèces masquées à qui clôture à l'aveugle), élèves attendus |
 | GET, PATCH | `/api/roles`, `/api/roles/{code}` | droits de chaque rôle (modifiables par le directeur) |
 | GET, POST, PATCH | `/api/personnel` | comptes du personnel |
 

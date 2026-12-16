@@ -10,8 +10,9 @@ import { useAuth } from "@/lib/auth";
 import type { Config } from "@/lib/types";
 import {
   AppelsParClasse, AuPortail, BandeArgent, BandeEcole, BandeEffectifs, ClassesASurveiller, DerniersRecus, EncaissementsSemaine,
-  Guichet, MaCaisse, MaJournee, NotesASaisir, Parapheur, pl, Raccourcis, SansJustificatif,
+  MaJournee, NotesASaisir, Parapheur, pl, Raccourcis, SansJustificatif,
 } from "./accueil/blocs";
+import { Guichet } from "./guichet/Guichet";
 import type { DonneesAccueil } from "./accueil/types";
 
 type Profil = "direction" | "economat" | "enseignant" | "viescolaire" | "general";
@@ -94,20 +95,15 @@ function Direction({ a, prenom, config }: Ecran) {
 }
 
 /** Économat : le guichet. On cherche l'élève, on encaisse, on suit sa propre caisse. */
-function Economat({ a }: Ecran) {
+function Economat({ a, config }: Ecran) {
   const c = a.ma_caisse!;
   return (
     <>
       <Ouverture titre="Guichet" titreCourt="Encaisser"
-        texte={`Cherchez l'élève, encaissez, remettez le reçu. ${c.nombre ? `${pl(c.nombre, "reçu")} à votre nom aujourd'hui.` : "Aucun reçu à votre nom pour l'instant."}`} />
-      <div className="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <div className="grid gap-5 md:gap-6">
-          <Guichet />
-          <DerniersRecus titre="Mes derniers reçus" paiements={c.derniers} vers="/caisse" />
-        </div>
-        <MaCaisse c={c} />
-      </div>
+        texte="Cherchez l'élève, cochez ce que la famille règle, encaissez, remettez le reçu." />
+      <Guichet carte={config.modules.includes("carte")} />
       {a.finances ? <BandeArgent f={a.finances} /> : null}
+      <DerniersRecus titre="Mes derniers reçus" paiements={c.derniers} vers="/caisse" />
       {a.parapheur ? <Parapheur p={a.parapheur} /> : null}
     </>
   );

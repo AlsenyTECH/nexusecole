@@ -177,6 +177,25 @@ class PorteMonnaieTests(BaseCarte):
         self.assertIn("portefeuille", self.secret.get(f"/api/eleves/{self.eleve.pk}/carte").json())
         self.assertEqual(self.secret.post(f"/api/eleves/{self.eleve.pk}/recharger", {"montant": 500}, format="json").status_code, 403)
 
+    def test_le_guichet_des_frais_lit_la_carte_sans_l_alerte_sante(self):
+        qr = self.carte()["qr"]
+        r = self.dir.put(f"/api/eleves/{self.eleve.pk}/sante", {"niveau": "vital", "alerte": "Allergie à l'arachide"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        # Le comptable sert aussi la boutique : il voit la consigne
+        r = self.caisse.post("/api/cartes/lire", {"qr": qr}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()["eleve"]["alerte_sante"]["texte"], "Allergie à l'arachide")
+        # Le guichetier des frais retrouve l'élève par sa carte, sans la donnée de santé
+        role = self.dir.post("/api/roles", {"nom": "Guichetier", "permissions": ["frais.voir", "frais.encaisser"]}, format="json").json()["id"]
+        r = self.dir.post("/api/personnel", {"email": "guichet@a.sn", "prenom": "Awa", "role_ecole": role, "mot_de_passe": MDP}, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        r = self.auth(HOTE_A, "guichet@a.sn").post("/api/cartes/lire", {"qr": qr}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual((r.json()["eleve"]["id"], r.json()["eleve"]["alerte_sante"]), (self.eleve.pk, None))
+        self.assertEqual(r.json()["inscription"], self.insc)  # de quoi ouvrir son compte sans le droit de chercher les élèves
+        # Sans aucun droit de caisse, la carte ne se lit pas
+        self.assertEqual(self.auth(HOTE_A, "prof@a.sn").post("/api/cartes/lire", {"qr": qr}, format="json").status_code, 403)
+
 
 class ActivitesTests(BaseCarte):
     def setUp(self):

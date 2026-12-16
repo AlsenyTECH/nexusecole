@@ -40,6 +40,8 @@ export type Echeance = { id: number; libelle: string; montant: number; date_limi
 export type Situation = {
   inscription: number; eleve: string; classe: string; total: number; paye: number; reste: number; en_retard: number;
   echeances: Echeance[];
+  // Pour le guichet : le nom sans le matricule, et le responsable à joindre (seulement si on a le droit de voir les élèves)
+  eleve_id: number; nom: string; matricule: string; responsable: { nom: string; telephone: string } | null;
 };
 export type Paiement = {
   id: number; numero_recu: string; inscription: number; eleve: string; montant: number; moyen: string; reference: string;

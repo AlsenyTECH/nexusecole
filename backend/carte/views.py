@@ -193,7 +193,8 @@ class LectureCarteView(BaseCarte, APIView):
     """Identifier une carte scannée (guichet, point de vente) : élève, photo, solde disponible."""
 
     permission_classes = [AbonnementValide, ModuleActif,
-                          un_des("ventes.encaisser", "portefeuille.recharger", "acces.controler", "activites.gerer")]
+                          un_des("ventes.encaisser", "portefeuille.recharger", "acces.controler", "activites.gerer",
+                                 "frais.encaisser")]
 
     def post(self, request):
         carte, erreur = services.lire_carte(request.data.get("qr"))
@@ -202,8 +203,14 @@ class LectureCarteView(BaseCarte, APIView):
         p = services.portefeuille_de(carte.eleve)
         limite = services.plafond(p)
         depense = services.depenses_du_jour(p)
-        return Response({"eleve": resume_eleve(carte.eleve), "carte": donnees_carte(carte, avec_qr=False),
-                         "solde": p.solde, "bloque": p.bloque, "plafond_restant": None if limite is None else max(0, limite - depense)})
+        inscription = services.inscription_courante(carte.eleve)
+        eleve = resume_eleve(carte.eleve, inscription)
+        # Le caissier des frais identifie l'élève, rien de plus : l'alerte santé reste aux postes qui servent ou surveillent
+        if not any(request.user.a_permission(c) for c in ("ventes.encaisser", "portefeuille.recharger", "acces.controler", "activites.gerer")):
+            eleve["alerte_sante"] = None
+        return Response({"eleve": eleve, "inscription": inscription.pk if inscription else None,
+                         "carte": donnees_carte(carte, avec_qr=False), "solde": p.solde, "bloque": p.bloque,
+                         "plafond_restant": None if limite is None else max(0, limite - depense)})
 
 
 # --------------------------------------------------------------------------- #

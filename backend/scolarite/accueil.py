@@ -179,18 +179,9 @@ class AccueilView(APIView):
         }
 
     def _ma_caisse(self, u):
-        """Ce que la personne a elle-même encaissé aujourd'hui (jamais la caisse des collègues)."""
-        from finances.models import Paiement
-        miens = Paiement.objects.filter(encaisse_par=u, encaisse_le__date=self.jour, annule=False)
-        libelles = dict(Paiement.Moyen.choices)
-        return {
-            "nombre": miens.count(), "total": miens.aggregate(t=Sum("montant"))["t"] or 0,
-            "par_moyen": [{"moyen": r["moyen"], "libelle": libelles.get(r["moyen"], r["moyen"]), "total": r["total"], "nombre": r["nombre"]}
-                          for r in miens.values("moyen").annotate(total=Sum("montant"), nombre=Count("id")).order_by("-total")],
-            "derniers": [{"id": x.id, "numero_recu": x.numero_recu, "eleve": str(x.inscription.eleve), "montant": x.montant,
-                          "moyen": x.get_moyen_display(), "encaisse_le": x.encaisse_le}
-                         for x in miens.select_related("inscription__eleve")[:5]],
-        }
+        """Ce que la personne a elle-même encaissé aujourd'hui (les espèces restent masquées à qui clôture à l'aveugle)."""
+        from finances.services import ma_caisse
+        return ma_caisse(u, self.jour)
 
     # ------------------------------------------------------------------ #
     # Pédagogie

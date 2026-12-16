@@ -168,10 +168,10 @@ export function EcoleApp() {
     {
       titre: "Frais de scolarité", icone: Banknote,
       liens: [
-        { vers: "/caisse", libelle: "Encaisser", court: "Encaisser", icone: Banknote, visible: frais && peut("frais.encaisser") },
+        { vers: "/caisse", libelle: "Guichet", court: "Guichet", icone: Banknote, visible: frais && peut("frais.encaisser") },
         { vers: "/impayes", libelle: "Impayés et relances", court: "Impayés", icone: AlertTriangle, visible: frais && peut("frais.rapports") },
         { vers: "/recettes", libelle: "Recettes de la journée", court: "Recettes", icone: ReceiptText, visible: frais && peut("frais.rapports") },
-        { vers: "/rapprochement", libelle: "Rapprochement Wave / OM", icone: ArrowLeftRight, visible: frais && peut("frais.encaisser") },
+        { vers: "/rapprochement", libelle: "Rapprochement Wave / OM", court: "Wave / OM", icone: ArrowLeftRight, visible: frais && peut("frais.encaisser") },
         { vers: "/controle-caisse", libelle: "Contrôle des caisses", icone: ShieldCheck, visible: frais && peut("caisse.superviser") },
         { vers: "/frais", libelle: "Grille des frais", icone: Wallet, visible: frais && peut("frais.voir") },
       ],
@@ -210,7 +210,7 @@ export function EcoleApp() {
   // Barre du bas (téléphone) : les quatre écrans du quotidien de ce rôle ; le reste est dans « Menu ».
   // Les chemins que la personne n'a pas le droit d'ouvrir sont sautés, d'où la liste de secours à la fin.
   const quotidien = peut("pilotage.voir") || peut("depenses.valider") ? ["/", "/pilotage", "/impayes", "/equipe"]
-    : peut("frais.encaisser") ? ["/", "/caisse", "/impayes", "/recettes"]
+    : peut("frais.encaisser") ? ["/", "/impayes", "/recettes", "/rapprochement"]
     : moi.role === "enseignant" || peut("cahier.tenir") ? ["/", "/appel", "/notes", "/cahier-de-textes"]
     : ["/", "/controle", "/appel", "/sorties"];
   const bas = [...new Set([...quotidien, "/car", "/controle", "/sorties", "/vente", "/notes", "/appel", "/eleves", "/caisse", "/impayes"])];
@@ -246,7 +246,7 @@ export function EcoleApp() {
         <Route path="cahier-de-textes" element={<CahierTextes />} />
         <Route path="examens" element={<Examens />} />
         <Route path="admissions" element={<Admissions />} />
-        <Route path="caisse" element={<Caisse />} />
+        <Route path="caisse" element={<Caisse config={config} />} />
         <Route path="impayes" element={<Impayes />} />
         <Route path="depenses" element={<Depenses />} />
         <Route path="personnel-rh" element={<PersonnelRH />} />

@@ -3,23 +3,20 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, Carte, Champ, Chiffre, Chiffres, Pastille, Piece } from "@/components/design";
-import { Encaissement } from "@/components/Encaissement";
+import { Carte, Champ, Chiffre, Chiffres, Pastille, Piece } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { api, messageErreur, patch, post, type Page } from "@/lib/api";
+import { api, messageErreur, patch, post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useTelephone } from "@/lib/ecran";
 import { date, dateHeure, fcfa, pays } from "@/lib/format";
 import { useRafraichir } from "@/lib/requetes";
-import type { Inscription } from "@/lib/types";
 import { cn, ouvrirDocument } from "@/lib/utils";
 import { etat, SEUILS, type LigneClasse, type Mesure } from "@/pages/Pilotage";
 import type {
-  AbsenceAJustifier, DonneesAccueil, Finances, MaCaisse as MaCaisseT, MaJournee as MaJourneeT, PaiementRecent,
+  AbsenceAJustifier, DonneesAccueil, Finances, MaJournee as MaJourneeT, PaiementRecent,
   Parapheur as ParapheurT, PieceDepense, Portail as PortailT, Presence,
 } from "./types";
 
@@ -444,69 +441,8 @@ export function AuPortail({ p }: { p: PortailT }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Économat : guichet, ma caisse, derniers reçus
+// Économat : derniers reçus (le guichet lui-même est dans pages/guichet)
 // ---------------------------------------------------------------------------------------------
-export function Guichet() {
-  const [q, setQ] = useState("");
-  const [inscription, setInscription] = useState<number | null>(null);
-  const { data: resultats } = useQuery({
-    queryKey: ["inscriptions", "recherche", q],
-    enabled: q.trim().length >= 2,
-    queryFn: async () => (await api<Page<Inscription>>(`/api/inscriptions?statut=active&q=${encodeURIComponent(q.trim())}`)).results,
-  });
-  return (
-    <Carte titre="Qui paie ?" note="Nom, prénom ou matricule de l'élève. Le reçu s'imprime à la fin.">
-      <div className="relative">
-        <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-        <Input id="guichet-recherche" type="search" aria-label="Chercher l'élève qui paie" value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder="ex. Aminata Ndiaye ou A-102" className="h-12 pl-11 text-base" />
-      </div>
-      {q.trim().length < 2 ? null : !resultats ? <p className="text-sm text-muted-foreground">Recherche…</p> : resultats.length ? (
-        <div className="divide-y divide-border">
-          {resultats.slice(0, 8).map((i) => {
-            // Le serveur renvoie « Prénom Nom (matricule) » : on sépare le nom du matricule.
-            const [, nom = i.eleve_nom, matricule = ""] = /^(.*?)\s*\(([^)]*)\)$/.exec(i.eleve_nom) ?? [];
-            const mots = nom.split(" ");
-            return (
-              <div key={i.id} className="flex items-center gap-3 py-2.5 last:pb-0">
-                <Avatar prenom={mots[0]} nom={mots[mots.length - 1]} taille="sm" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-bold">{nom}</div>
-                  <div className="truncate text-[13px] text-muted-foreground">{i.classe_nom}{matricule ? `, matricule ${matricule}` : ""}</div>
-                </div>
-                <Button className="shrink-0" onClick={() => setInscription(i.id)}>Encaisser</Button>
-              </div>
-            );
-          })}
-          {resultats.length > 8 ? <p className="pt-2.5 text-sm text-muted-foreground">Et {pl(resultats.length - 8, "autre élève", "autres élèves")} : précisez le nom ou tapez le matricule.</p> : null}
-        </div>
-      ) : <p className="text-sm text-muted-foreground">Aucun élève inscrit ne correspond.</p>}
-      <Encaissement inscription={inscription} ouvert={inscription !== null} fermer={() => setInscription(null)} />
-    </Carte>
-  );
-}
-
-export function MaCaisse({ c }: { c: MaCaisseT }) {
-  return (
-    <Carte titre="Ma caisse" action={<Button asChild variant="secondary"><Link to="/caisse">Clôturer ma caisse</Link></Button>}>
-      <div>
-        <div className="whitespace-nowrap font-heading text-[30px] font-bold leading-tight">{fcfa(c.total)}</div>
-        <div className="text-muted-foreground">{c.nombre ? `${pl(c.nombre, "reçu")} aujourd'hui.` : "Aucun reçu aujourd'hui."}</div>
-      </div>
-      {c.par_moyen.length ? (
-        <dl className="divide-y divide-border">
-          {c.par_moyen.map((m) => (
-            <div key={m.moyen} className="flex items-baseline justify-between gap-3 py-2 last:pb-0">
-              <dt>{m.libelle} <span className="text-[13px] text-muted-foreground">({m.nombre})</span></dt>
-              <dd className="whitespace-nowrap font-bold">{fcfa(m.total)}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-    </Carte>
-  );
-}
-
 export function DerniersRecus({ titre, paiements, vers }: { titre: string; paiements: PaiementRecent[]; vers: string }) {
   return (
     <Carte titre={titre} action={<Link to={vers} className={LIEN}>Tout voir</Link>}>

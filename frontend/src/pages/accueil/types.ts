@@ -21,7 +21,12 @@ export type Finances = {
   encaisse_jour: number; encaisse_semaine: number; encaisse_mois: number; impayes: number; familles_en_retard: number;
   semaines: { debut: string; total: number }[]; derniers_paiements: PaiementRecent[];
 };
-export type MaCaisse = { nombre: number; total: number; par_moyen: { moyen: string; libelle: string; total: number; nombre: number }[]; derniers: PaiementRecent[] };
+// Les totaux en espèces valent null pour qui clôture sa caisse « à l'aveugle » (especes_masquees).
+export type MaCaisse = {
+  nombre: number; total: number | null; especes_masquees: boolean;
+  par_moyen: { moyen: string; libelle: string; total: number | null; nombre: number }[];
+  premier_recu: string | null; derniere_cloture: string | null; derniers: PaiementRecent[];
+};
 export type CoursDuJour = {
   cours: number; classe_id: number; classe: string; matiere: string; debut: string; fin: string; salle: string;
   cahier_fait: boolean; appel_fait: boolean;

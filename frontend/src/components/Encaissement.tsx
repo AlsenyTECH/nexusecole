@@ -53,8 +53,8 @@ export function Encaissement({ inscription, ouvert, fermer }: { inscription: num
         ...(choisies.length ? { echeances: choisies } : {}),
       });
       setRecu(p);
-      toast.success(`Paiement enregistré — reçu ${p.numero_recu}`);
-      rafraichir("situation", "paiements", "tableau-de-bord", "impayes", "caisse");
+      toast.success(`Paiement enregistré, reçu ${p.numero_recu}`);
+      rafraichir("situation", "paiements", "tableau-de-bord", "impayes", "caisse", "guichet");
     } catch (err) {
       toast.error(messageErreur(err));
     } finally {
@@ -87,8 +87,8 @@ export function Encaissement({ inscription, ouvert, fermer }: { inscription: num
             {s ? (
               <div className="grid grid-cols-3 gap-2 text-center text-sm">
                 <div className="rounded-lg bg-muted p-2"><div className="text-muted-foreground">Reste dû</div><div className="font-semibold chiffres">{fcfa(s.reste)}</div></div>
-                <div className="rounded-lg bg-[#fbe6e6] p-2 text-[#a32b2b]"><div>En retard</div><div className="font-semibold chiffres">{fcfa(s.en_retard)}</div></div>
-                <div className="rounded-lg bg-[#e2f4e2] p-2 text-[#0b6b0b]"><div>Déjà payé</div><div className="font-semibold chiffres">{fcfa(s.paye)}</div></div>
+                <div className="rounded-lg bg-danger-soft p-2 text-danger"><div>En retard</div><div className="font-semibold chiffres">{fcfa(s.en_retard)}</div></div>
+                <div className="rounded-lg bg-ok-soft p-2 text-ok"><div>Déjà payé</div><div className="font-semibold chiffres">{fcfa(s.paye)}</div></div>
               </div>
             ) : null}
 
@@ -104,7 +104,7 @@ export function Encaissement({ inscription, ouvert, fermer }: { inscription: num
                   ))}
                 </div>
               </Champ>
-            ) : s ? <p className="rounded-lg bg-[#e2f4e2] p-3 text-sm text-[#0b6b0b]">Tout est réglé pour cet élève.</p> : null}
+            ) : s ? <p className="rounded-lg bg-ok-soft p-3 text-sm text-ok">Tout est réglé pour cet élève.</p> : null}
 
             <Champ label="Moyen de paiement">
               <div className="flex flex-wrap gap-2">

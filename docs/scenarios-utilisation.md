@@ -114,14 +114,20 @@
 4. **Résultat** : chaque passage est enregistré (*Passages du jour*) — base de l'assiduité.
 
 ### Scénario 8 — Encaisser les frais et suivre les impayés
-*Caisse · Impayés* — compte **caisse**
+*Guichet · Impayés* — compte **caisse**
 
-1. *Caisse* → rechercher « Aminata » → *Encaisser* : 20 000 par **Wave** avec la référence de la transaction.
-   Le montant va aux échéances les plus anciennes (ou à celles qu'on coche).
-2. *Reçu* s'imprime, au numéro séquentiel `R-2026-000123`.
-3. Erreur de saisie ? *Annuler* avec un motif : le reçu reste, marqué **ANNULÉ** (qui, quand, pourquoi).
-4. *Impayés* : liste des familles en retard → bouton **WhatsApp** pour envoyer une relance au contact principal.
-5. En fin de journée, la *caisse du jour* donne le total par moyen de paiement et par caissier, à rapprocher
+1. Le caissier arrive sur son *Guichet* (c'est son accueil). À gauche, les élèves attendus : échéances de la
+   semaine, sinon retards les plus récents. Rechercher « Aminata » puis Entrée, ou scanner sa carte.
+2. Son compte s'ouvre au milieu : les échéances en retard sont déjà cochées. Cocher ou décocher ce que la
+   famille règle ; pour un versement partiel, « La famille verse une partie seulement ».
+3. À droite, le *reçu en cours* : choisir **Wave**, saisir la référence de la transaction, *Encaisser*.
+   *Imprimer le reçu* (numéro séquentiel `R-2026-000123`), puis *Élève suivant*.
+   Sur téléphone, le total et le bouton *Encaisser* restent en bas de l'écran.
+4. *Ma caisse* suit ses propres encaissements. Sans le droit « Voir les impayés et la caisse », le total des
+   espèces ne s'affiche pas : il se compte à la clôture (*Clôturer ma caisse*).
+5. Erreur de saisie ? *Annuler* avec un motif : le reçu reste, marqué **ANNULÉ** (qui, quand, pourquoi).
+6. *Impayés* : liste des familles en retard → bouton **WhatsApp** pour envoyer une relance au contact principal.
+7. En fin de journée, la *caisse du jour* donne le total par moyen de paiement et par caissier, à rapprocher
    des reçus.
 
 ### Scénario 9 — Recharger la carte et manger à la cantine

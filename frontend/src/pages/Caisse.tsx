@@ -1,19 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Banknote, LockKeyhole, Search, Wallet } from "lucide-react";
-import { toast } from "sonner";
-import { Avatar, Champ, EnTete, Indicateur, Liste, Pastille, Section } from "@/components/design";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Encaissement } from "@/components/Encaissement";
+import { Banknote, Wallet } from "lucide-react";
+import { EnTete, Indicateur, Liste, Pastille, Section } from "@/components/design";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { ouvrirDocument } from "@/lib/utils";
-import { api, messageErreur, post, type Page } from "@/lib/api";
+import { api, type Page } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { aujourdhui, dateHeure, fcfa, MOYENS } from "@/lib/format";
-import type { Inscription, Paiement } from "@/lib/types";
+import type { Config, Paiement } from "@/lib/types";
 import { Annulation } from "./EleveDetail";
+import { Guichet } from "./guichet/Guichet";
 
 type CaisseJour = {
   date: string; total: number; nombre: number;
@@ -23,92 +21,15 @@ type CaisseJour = {
   recus: { premier: string | null; dernier: string | null };
 };
 
-export function Caisse() {
+/** Le guichet (chercher l'élève, encaisser, remettre le reçu), puis la caisse du jour pour qui a le droit de la voir. */
+export function Caisse({ config }: { config: Config }) {
   const { peut } = useAuth();
-  const [q, setQ] = useState("");
-  const [inscription, setInscription] = useState<number | null>(null);
-  const [cloture, setCloture] = useState(false);
-  const { data: resultats } = useQuery({
-    queryKey: ["inscriptions", "recherche", q],
-    enabled: q.trim().length >= 2,
-    queryFn: async () => (await api<Page<Inscription>>(`/api/inscriptions?statut=active&q=${encodeURIComponent(q.trim())}`)).results,
-  });
-
   return (
-    <div className="space-y-7">
-      <EnTete titre="Caisse" sousTitre="Recherchez l'élève, encaissez, remettez le reçu."
-        actions={peut("frais.encaisser") ? <Button variant="secondary" onClick={() => setCloture(true)}><LockKeyhole /> Clôturer ma caisse</Button> : undefined} />
-      <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-carte md:p-5">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-          <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, prénom ou matricule de l'élève"
-            className="h-12 pl-11 text-base" />
-        </div>
-        {q.trim().length >= 2 ? (
-          resultats?.length ? (
-            <div className="mt-3 divide-y divide-border/70">
-              {resultats.map((i) => (
-                <div key={i.id} className="flex items-center gap-3 py-2.5">
-                  <Avatar prenom={i.eleve_nom.split(" ")[0]} nom={i.eleve_nom.split(" ")[1]} taille="sm" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{i.eleve_nom}</div>
-                    <div className="text-xs text-muted-foreground">{i.classe_nom}</div>
-                  </div>
-                  <Button size="sm" onClick={() => setInscription(i.id)}><Banknote /> Encaisser</Button>
-                </div>
-              ))}
-            </div>
-          ) : resultats ? <p className="mt-3 text-sm text-muted-foreground">Aucun élève inscrit ne correspond.</p> : null
-        ) : null}
-      </div>
-
+    <div className="space-y-6 md:space-y-7">
+      <EnTete titre="Guichet" sousTitre="Cherchez l'élève, cochez ce que la famille règle, encaissez, remettez le reçu." />
+      {peut("frais.encaisser") ? <Guichet carte={config.modules.includes("carte")} /> : null}
       {peut("frais.rapports") ? <CaisseDuJour /> : null}
-      <Encaissement inscription={inscription} ouvert={inscription !== null} fermer={() => setInscription(null)} />
-      <ClotureAveugle ouvert={cloture} fermer={() => setCloture(false)} />
     </div>
-  );
-}
-
-/** Clôture « à l'aveugle » : on compte les billets et les pièces sans voir le montant attendu. */
-function ClotureAveugle({ ouvert, fermer }: { ouvert: boolean; fermer: () => void }) {
-  const [declare, setDeclare] = useState("");
-  const [observation, setObservation] = useState("");
-  const [envoi, setEnvoi] = useState(false);
-  async function valider(e: FormEvent) {
-    e.preventDefault();
-    setEnvoi(true);
-    try {
-      const r = await post<{ ecart?: number }>("/api/finances/clotures", { declare: Number(declare.replace(/\D/g, "")), observation });
-      toast.success(r.ecart === undefined ? "Clôture enregistrée. Remettez les espèces au responsable."
-        : r.ecart === 0 ? "Clôture enregistrée : caisse juste." : `Clôture enregistrée : écart de ${fcfa(r.ecart)}.`);
-      setDeclare(""); setObservation("");
-      fermer();
-    } catch (err) {
-      toast.error(messageErreur(err));
-    } finally {
-      setEnvoi(false);
-    }
-  }
-  return (
-    <Dialog open={ouvert} onOpenChange={(o) => !o && fermer()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Clôturer ma caisse</DialogTitle>
-          <DialogDescription>
-            Comptez les espèces que vous avez en main (frais et recharges de porte-monnaie depuis votre dernière clôture)
-            et indiquez le total. Le montant attendu ne s'affiche pas : c'est la règle d'une clôture honnête.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={valider} className="space-y-4">
-          <Champ label="Espèces comptées (FCFA)"><Input required inputMode="numeric" value={declare} onChange={(e) => setDeclare(e.target.value)} placeholder="ex. 245 000" /></Champ>
-          <Champ label="Observation (facultatif)"><Input value={observation} onChange={(e) => setObservation(e.target.value)} placeholder="ex. billet de 10 000 douteux mis de côté" /></Champ>
-          <DialogFooter>
-            <Button type="button" variant="secondary" onClick={fermer}>Retour</Button>
-            <Button type="submit" disabled={envoi || !declare.trim()}>Enregistrer la clôture</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
 
