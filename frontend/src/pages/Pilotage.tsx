@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { fcfa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type LigneClasse = {
+export type LigneClasse = {
   id: number; nom: string; niveau: string; effectif: number; filles: number; assiduite: number;
   moyenne?: number; bareme?: number; reussite?: number; recouvrement?: number | null; impayes_echus?: number;
 };
@@ -17,11 +17,11 @@ type Pilotage = {
   finances: null | { attendu: number; encaisse: number; impayes_echus: number; recouvrement: number | null; recouvrement_echu: number | null; mois: { mois: string; encaisse: number }[] };
 };
 
-const pct = (x: number | null | undefined) => (x == null ? "—" : `${Math.round(x * 100)} %`);
+export const pct = (x: number | null | undefined) => (x == null ? "—" : `${Math.round(x * 100)} %`);
 /** Seuils d'alerte : au-dessous du premier, la cellule passe au rouge ; entre les deux, à l'ambre. */
-const SEUILS = { recouvrement: [0.5, 0.75], assiduite: [0.85, 0.93], reussite: [0.4, 0.6] } as const;
-type Mesure = keyof typeof SEUILS;
-const etat = (m: Mesure, v: number | null | undefined) => (v == null ? "vide" : v < SEUILS[m][0] ? "faible" : v < SEUILS[m][1] ? "moyen" : "bon");
+export const SEUILS = { recouvrement: [0.5, 0.75], assiduite: [0.85, 0.93], reussite: [0.4, 0.6] } as const;
+export type Mesure = keyof typeof SEUILS;
+export const etat = (m: Mesure, v: number | null | undefined) => (v == null ? "vide" : v < SEUILS[m][0] ? "faible" : v < SEUILS[m][1] ? "moyen" : "bon");
 const TEINTES = {
   bon: "bg-primary-soft text-accent-foreground",
   moyen: "bg-or-soft text-[#7a5600]",

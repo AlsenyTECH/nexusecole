@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Award, Banknote, DoorOpen, HeartPulse, CalendarClock, CalendarDays, ChevronRight, ClipboardList, FileText, PartyPopper, ReceiptText, UserCheck, Wallet, Bus, BookOpenText, FileBadge } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, Bandeau, Indicateur, Liste, Pastille, Section } from "@/components/design";
+import { Avatar, Indicateur, Liste, Pastille, Section, Ouverture } from "@/components/design";
 import { GrilleSemaine } from "@/components/Grille";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -47,10 +47,9 @@ const rubrique = <T,>(id: number | string, nom: string, actif = true) => ({
 
 export function AccueilFamille({ config, donnees }: { config: Config; donnees?: Enfants }) {
   const { moi } = useAuth();
-  const jour = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <div className="space-y-7">
-      <Bandeau surtitre={jour} titre={`Bonjour ${moi?.prenom || ""}`.trim()}
+    <div className="space-y-5 md:space-y-6">
+      <Ouverture titre={`Bonjour ${moi?.prenom || ""}`.trim()}
         texte={`Suivez ici la scolarité de vos enfants à ${config.nom} : notes, évaluations prévues, emploi du temps, absences et paiements.`} />
       {donnees?.enfants.length ? (
         <div className="grid gap-3 md:grid-cols-2">

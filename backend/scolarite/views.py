@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -384,7 +384,7 @@ class InscriptionViewSet(BaseEcoleViewSet):
 class TableauDeBordView(APIView):
     """Chiffres de l'accueil ; la partie argent n'est renvoyée qu'à qui a le droit de la voir."""
 
-    permission_classes = [AbonnementValide]
+    permission_classes = [IsAuthenticated, AbonnementValide]
 
     def get(self, request):
         from django.db.models import Sum

@@ -58,6 +58,7 @@ from comptes.securite_views import (DeuxFacteursView, JournalActionsView, Regist
                                     MotDePasseOublieView, ReinitialiserView)
 from scolarite.export import ExportDonneesView
 from scolarite.ministere import ExportMinistereView
+from scolarite.accueil import AccueilView
 from scolarite.pilotage import PilotageView
 from scolarite.recherche import RechercheView
 from scolarite.import_eleves import ImportElevesView, ModeleImportView  # noqa: E402
@@ -111,6 +112,7 @@ urlpatterns = [
     path("api/auth/rafraichir", RafraichissementView.as_view()),
     path("api/moi", MoiView.as_view()),
     path("api/tableau-de-bord", TableauDeBordView.as_view()),
+    path("api/accueil", AccueilView.as_view()),
     path("api/inscriptions/<int:pk>/situation", SituationView.as_view()),
     path("api/finances/impayes", ImpayesView.as_view()),
     path("api/finances/recouvrement", RecouvrementView.as_view()),

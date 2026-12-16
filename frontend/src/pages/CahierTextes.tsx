@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpenText, Check, NotebookPen, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -23,11 +24,21 @@ const ZONE = "min-h-24 w-full rounded-lg border border-input bg-card px-3 py-2 t
 
 /** Cahier de textes : la leçon du jour et le travail à faire, visibles des parents ; la direction suit et vise. */
 export function CahierTextes() {
-  const [filtre, setFiltre] = useState("");
+  // L'accueil de l'enseignant envoie ici avec ?cours=… (et &nouvelle=1 pour signer la séance du jour).
+  const [params, setParams] = useSearchParams();
+  const [filtre, setFiltre] = useState(params.get("cours") ?? "");
   const { data } = useQuery({ queryKey: ["cahier", filtre], queryFn: () => api<Cahier>(`/api/cahier-de-textes${filtre ? `?cours=${filtre}` : ""}`) });
   const rafraichir = useRafraichir();
   const [fiche, setFiche] = useState<Fiche | null>(null);
   const [occupe, setOccupe] = useState(false);
+
+  // Ouvre la fiche « nouvelle séance » une seule fois, puis retire le paramètre de l'adresse.
+  useEffect(() => {
+    if (!data || params.get("nouvelle") !== "1") return;
+    const cours = params.get("cours");
+    if (cours && data.cours.some((c) => String(c.id) === cours)) setFiche({ cours, date: aujourdhui(), contenu: "", devoirs: "", pour_le: "" });
+    setParams(cours ? { cours } : {}, { replace: true });
+  }, [data, params, setParams]);
 
   async function enregistrer(e: FormEvent) {
     e.preventDefault();

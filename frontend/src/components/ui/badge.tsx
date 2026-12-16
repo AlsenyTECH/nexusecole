@@ -11,9 +11,9 @@ const badgeVariants = cva(
         default: 'border-transparent bg-primary-soft text-accent-foreground',
         secondary: 'border-transparent bg-muted text-muted-foreground',
         outline: 'border-border bg-card text-muted-foreground',
-        success: 'border-transparent bg-[#e2f4e2] text-[#0b6b0b]',
-        warning: 'border-transparent bg-or-soft text-[#7a5600]',
-        destructive: 'border-transparent bg-[#fbe6e6] text-[#a32b2b]',
+        success: 'border-transparent bg-ok-soft text-ok',
+        warning: 'border-transparent bg-alerte-soft text-alerte',
+        destructive: 'border-transparent bg-danger-soft text-danger',
       },
     },
     defaultVariants: {

@@ -2,6 +2,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -114,7 +115,7 @@ class PushView(APIView):
     GET : clé publique du serveur ; POST {endpoint, keys: {p256dh, auth}} : abonner cet appareil ; DELETE {endpoint}.
     """
 
-    permission_classes = [AbonnementValide]
+    permission_classes = [IsAuthenticated, AbonnementValide]
 
     def get(self, request):
         from . import push

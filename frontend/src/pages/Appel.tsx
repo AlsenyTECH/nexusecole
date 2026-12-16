@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck2, Save, UserCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -20,9 +21,9 @@ type DonneesAppel = { classe: string; fait: boolean; eleves: { inscription: numb
 type AbsenceLigne = { id: number; eleve: string; classe: string; date: string; creneau: string; type: string; justifiee: boolean; motif: string };
 
 const ETATS: [Etat, string, string][] = [
-  ["present", "Présent", "bg-[#e2f4e2] text-[#0b6b0b] border-[#0ca30c]/40"],
-  ["absence", "Absent", "bg-[#fbe6e6] text-[#a32b2b] border-[#d03b3b]/40"],
-  ["retard", "Retard", "bg-or-soft text-[#7a5600] border-or/50"],
+  ["present", "Présent", "bg-ok-soft text-ok border-ok/40"],
+  ["absence", "Absent", "bg-danger-soft text-danger border-danger/40"],
+  ["retard", "Retard", "bg-alerte-soft text-alerte border-alerte/40"],
 ];
 
 export function Appel() {
@@ -33,7 +34,9 @@ export function Appel() {
   const { data: mesCours = [] } = useQuery({ queryKey: ["mes-cours"], queryFn: () => api<Cours[]>("/api/cours/mes-cours") });
   // La direction voit toutes les classes ; enseignants et surveillants, celles qui leur sont attribuées.
   const classes = peut("notes.saisir_toutes") ? toutes : toutes.filter((c) => mesCours.some((m) => m.classe === c.id));
-  const [classe, setClasse] = useState<number | null>(null);
+  // L'accueil envoie ici avec ?classe=… : on ouvre directement l'appel de cette classe.
+  const [params] = useSearchParams();
+  const [classe, setClasse] = useState<number | null>(Number(params.get("classe")) || null);
   const [jour, setJour] = useState(aujourdhui());
   const [creneau, setCreneau] = useState(new Date().getHours() < 13 ? "matin" : "apres_midi");
   useEffect(() => { if (!classe && classes.length) setClasse(classes[0].id); }, [classes, classe]);

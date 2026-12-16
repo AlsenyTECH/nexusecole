@@ -9,19 +9,19 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover',
-        secondary: 'border border-border bg-card text-foreground shadow-sm hover:bg-muted',
+        default: 'bg-primary font-bold text-primary-foreground hover:bg-primary-hover',
+        secondary: 'border border-border bg-card font-medium text-foreground hover:bg-muted',
         outline:
-          'border border-border bg-background text-foreground shadow-sm hover:bg-accent hover:text-accent-foreground',
+          'border border-border bg-transparent font-medium text-foreground hover:bg-accent hover:text-accent-foreground',
         ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
-        destructive: 'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
+        destructive: 'bg-destructive font-bold text-destructive-foreground hover:bg-destructive/90',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-4 py-2',
+        default: 'h-11 px-[18px] py-2',
         sm: 'h-9 px-3 text-[13px]',
         lg: 'h-12 px-6 text-[15px]',
-        icon: 'h-10 w-10',
+        icon: 'h-11 w-11',
       },
     },
     defaultVariants: {

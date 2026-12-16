@@ -1,91 +1,124 @@
 @import "tailwindcss";
-@import "@fontsource-variable/plus-jakarta-sans";
-@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/bricolage-grotesque";
 
 /* =====================================================================
-   NexusEcole — identité visuelle (inspirée d'AP2A Impact).
-   Les couleurs « marque » (primary, sidebar, dégradés, accent) sont
-   recalculées à partir des couleurs de chaque école : voir lib/couleurs.ts.
+   NexusEcole — identité visuelle.
+   Un seul système, quatre thèmes (Émeraude, Indigo, Bissap, Ardoise) et un mode sombre (Nuit).
+   Les valeurs ci-dessous sont celles du thème Émeraude ; lib/couleurs.ts les remplace
+   selon le thème ou les deux couleurs de chaque école.
    Les composants ne codent jamais une teinte : tout passe par ces variables.
    ===================================================================== */
 :root {
-  --radius: 0.875rem;
+  --radius: 0.75rem;
 
-  --background: #f4f5f3;
-  --foreground: #14201c;
+  --background: #f4f6f3;
+  --foreground: #15231f;
   --card: #ffffff;
-  --card-foreground: #14201c;
+  --card-foreground: #15231f;
   --popover: #ffffff;
-  --popover-foreground: #14201c;
+  --popover-foreground: #15231f;
 
-  --primary: #0f766e;
-  --primary-hover: #0d645e;
+  --primary: #0b6b55;
+  --primary-hover: #095b48;
   --primary-foreground: #ffffff;
-  --primary-soft: #e2f1ef;
+  --primary-soft: #ddefe8;
 
-  --secondary: #eef1ef;
-  --secondary-foreground: #1d2d28;
-  --muted: #eef1ef;
-  --muted-foreground: #5d6b66;
-  --accent: #e2f1ef;
-  --accent-foreground: #0a4f49;
+  --secondary: #edf1ee;
+  --secondary-foreground: #15231f;
+  --muted: #edf1ee;
+  --muted-foreground: #56645f;
+  --accent: #ddefe8;
+  --accent-foreground: #084c3d;
 
   --or: #e9a812;
-  --or-soft: #fdf3d8;
+  --or-soft: #fbebcb;
 
-  --destructive: #d03b3b;
+  /* États : texte lisible sur le fond doux du même nom. */
+  --ok: #1b7a4b;
+  --ok-soft: #dff3e7;
+  --alerte: #8f5600;
+  --alerte-soft: #fbebcb;
+  --danger: #b3261e;
+  --danger-soft: #fadfdc;
+
+  --destructive: #b3261e;
   --destructive-foreground: #ffffff;
-  --success: #0ca30c;
+  --success: #1b7a4b;
   --success-foreground: #ffffff;
-  --warning: #e9a812;
-  --warning-foreground: #3d2c00;
+  --warning: #f0a93a;
+  --warning-foreground: #3b2a05;
 
-  --border: #e2e6e3;
-  --input: #dce1de;
-  --ring: #0f766e;
+  --border: #dce3df;
+  --input: #cdd6d1;
+  --ring: #0b6b55;
 
-  --sidebar: #0b2a25;
-  --sidebar-foreground: #e6efec;
-  --sidebar-muted: #8fa8a1;
-  --sidebar-active: #14433b;
-  --sidebar-border: #1b3d36;
+  --sidebar: #0a2e27;
+  --sidebar-foreground: #cfe3dc;
+  --sidebar-muted: #8aa9a0;
+  --sidebar-active: #1c4840;
+  --sidebar-border: #264b43;
 
-  --marque: #f59e0b;
-  --marque-clair: #f8bb4d;
-  --degrade-1: #0f766e;
-  --degrade-2: #0b5c55;
-  --degrade-3: #0b2a25;
-  --voile: rgb(11 42 37 / 0.4);
+  --marque: #f0a93a;
+  --marque-clair: #f5c375;
+  --marque-foreground: #3b2a05;
+  --degrade-1: #0b6b55;
+  --degrade-2: #0a4d3e;
+  --degrade-3: #0a2e27;
+  --voile: rgb(10 46 39 / 0.4);
 
-  --ombre-carte: 0 1px 2px rgb(20 32 28 / 0.04), 0 1px 3px rgb(20 32 28 / 0.06);
-  --ombre-haute: 0 10px 30px -12px rgb(20 32 28 / 0.25);
+  /* Cartes à plat : un filet suffit. L'ombre est réservée à ce qui flotte (menus, fenêtres). */
+  --ombre-carte: 0 0 #0000;
+  --ombre-haute: 0 12px 32px -14px rgb(21 35 31 / 0.28);
 }
 
-/* Mode sombre (au choix, ou selon le réglage du téléphone). */
+/* Mode sombre « Nuit » (au choix, ou selon le réglage du téléphone). */
 :root[data-mode="sombre"] {
   color-scheme: dark;
   --background: #0e1513;
-  --foreground: #e6efec;
-  --card: #151f1c;
-  --card-foreground: #e6efec;
-  --popover: #18231f;
-  --popover-foreground: #e6efec;
+  --foreground: #e9f1ee;
+  --card: #16201d;
+  --card-foreground: #e9f1ee;
+  --popover: #1a2622;
+  --popover-foreground: #e9f1ee;
+  --primary: #49c4a0;
+  --primary-hover: #6dd2b4;
+  --primary-foreground: #05241c;
+  --primary-soft: #143b31;
   --secondary: #1d2a26;
-  --secondary-foreground: #dce8e4;
+  --secondary-foreground: #e9f1ee;
   --muted: #1d2a26;
-  --muted-foreground: #9fb2ab;
-  --or-soft: #3a2f12;
-  --border: #26342f;
-  --input: #2f3f39;
+  --muted-foreground: #9db0a9;
+  --accent: #143b31;
+  --accent-foreground: #9fe5cf;
+  --or-soft: #3a2c0c;
+  --ok: #6dd49b;
+  --ok-soft: #143524;
+  --alerte: #f2c36b;
+  --alerte-soft: #3a2c0c;
+  --danger: #ff9a90;
+  --danger-soft: #421a17;
+  --destructive: #ff9a90;
+  --destructive-foreground: #3a0f0c;
+  --success: #6dd49b;
+  --success-foreground: #05241c;
+  --border: #2a3a35;
+  --input: #354842;
+  --ring: #49c4a0;
+  --sidebar: #0a100e;
+  --sidebar-foreground: #c9d8d2;
+  --sidebar-muted: #8a9a94;
+  --sidebar-active: #1b2623;
+  --sidebar-border: #222e2a;
   --voile: rgb(0 0 0 / 0.6);
-  --ombre-carte: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.35);
-  --ombre-haute: 0 10px 30px -12px rgb(0 0 0 / 0.7);
+  --ombre-haute: 0 12px 32px -14px rgb(0 0 0 / 0.7);
 }
 /* Documents à imprimer (reçus) : toujours clairs. */
 :root[data-mode="sombre"] .clair {
   color-scheme: light;
-  --background: #f4f5f3; --foreground: #14201c; --card: #ffffff; --card-foreground: #14201c;
-  --muted: #eef1ef; --muted-foreground: #5d6b66; --border: #e2e6e3;
+  --background: #f4f6f3; --foreground: #15231f; --card: #ffffff; --card-foreground: #15231f;
+  --muted: #edf1ee; --muted-foreground: #56645f; --border: #dce3df;
+  --primary: #0b6b55; --primary-foreground: #ffffff; --primary-soft: #ddefe8; --accent-foreground: #084c3d;
 }
 /* Pastilles aux couleurs fixes : versions sombres. */
 :root[data-mode="sombre"] :where(:not(.clair, .clair *)) {
@@ -122,6 +155,12 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-or: var(--or);
   --color-or-soft: var(--or-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-alerte: var(--alerte);
+  --color-alerte-soft: var(--alerte-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
@@ -138,6 +177,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-marque: var(--marque);
   --color-marque-clair: var(--marque-clair);
+  --color-marque-foreground: var(--marque-foreground);
   --color-degrade-1: var(--degrade-1);
   --color-degrade-2: var(--degrade-2);
   --color-degrade-3: var(--degrade-3);
@@ -152,8 +192,8 @@
   --shadow-carte: var(--ombre-carte);
   --shadow-haute: var(--ombre-haute);
 
-  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Bricolage Grotesque Variable", "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
 
   --animate-apparition: apparition 0.25s ease-out both;
   @keyframes apparition {
@@ -168,9 +208,12 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-size: 15px;
-    line-height: 1.5;
+    line-height: 1.45;
+    /* Les montants et les effectifs s'alignent partout, sans classe à ajouter. */
+    font-variant-numeric: tabular-nums;
   }
-  h1, h2, h3, h4 { @apply font-heading text-foreground; letter-spacing: -0.015em; }
+  h1, h2, h3, h4 { @apply font-heading text-foreground; letter-spacing: -0.01em; text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--marque); outline-offset: 2px; }
   ::selection { background: var(--primary-soft); color: var(--accent-foreground); }
   .chiffres { font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) {

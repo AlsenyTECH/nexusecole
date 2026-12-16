@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Save, Smartphone } from "lucide-react";
+import { Check, Copy, Save, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Champ, EnTete, Pastille, Section, initialesEcole } from "@/components/design";
 import { Switch } from "@/components/ui/switch";
@@ -9,7 +9,8 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, messageErreur, patch } from "@/lib/api";
-import { appliquerCouleurs } from "@/lib/couleurs";
+import { appliquerCouleurs, themeDe, THEMES } from "@/lib/couleurs";
+import { cn } from "@/lib/utils";
 
 type Identite = { nom: string; ville: string; telephone: string; email: string; logo_url: string; couleur_primaire: string; couleur_secondaire: string };
 
@@ -36,6 +37,7 @@ export function Etablissement() {
   }
 
   if (!f) return null;
+  const theme = themeDe(f.couleur_primaire, f.couleur_secondaire);
   const champ = (k: keyof Identite) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
   return (
     <div className="space-y-6">
@@ -48,17 +50,46 @@ export function Etablissement() {
             <Champ label="Téléphone"><Input type="tel" {...champ("telephone")} /></Champ>
             <Champ label="E-mail" className="sm:col-span-2"><Input type="email" {...champ("email")} /></Champ>
             <Champ label="Adresse du logo (lien d'une image)" aide="PNG ou SVG carré, fond transparent de préférence." className="sm:col-span-2"><Input type="url" placeholder="https://…" {...champ("logo_url")} /></Champ>
-            <Champ label="Couleur principale"><div className="flex gap-2"><input type="color" className="h-10 w-14 cursor-pointer rounded border" {...champ("couleur_primaire")} /><Input {...champ("couleur_primaire")} /></div></Champ>
-            <Champ label="Couleur secondaire"><div className="flex gap-2"><input type="color" className="h-10 w-14 cursor-pointer rounded border" {...champ("couleur_secondaire")} /><Input {...champ("couleur_secondaire")} /></div></Champ>
+            <fieldset className="space-y-2 sm:col-span-2">
+              <legend className="text-[13px] font-medium">Thème de l'application</legend>
+              <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                {THEMES.map((t) => {
+                  const choisi = theme?.code === t.code;
+                  return (
+                    <button key={t.code} type="button" aria-pressed={choisi}
+                      onClick={() => setF({ ...f, couleur_primaire: t.primaire, couleur_secondaire: t.secondaire })}
+                      className={cn("overflow-hidden rounded-xl border text-left", choisi ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-input")}>
+                      {/* Aperçu : la barre latérale, la couleur de marque et l'accent du thème */}
+                      <span aria-hidden className="flex h-14" style={{ background: t.palette.fond }}>
+                        <span className="w-1/3" style={{ background: t.palette.barre }} />
+                        <span className="flex flex-1 items-center gap-1.5 px-2.5">
+                          <span className="h-5 flex-1 rounded-md" style={{ background: t.palette.marque }} />
+                          <span className="size-5 rounded-md" style={{ background: t.palette.accent }} />
+                        </span>
+                      </span>
+                      <span className="flex min-h-11 items-center justify-between gap-2 border-t border-border bg-card px-3 font-medium">
+                        {t.nom} {choisi ? <Check className="size-4 text-primary" /> : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {theme ? `Thème ${theme.nom}. Chacun choisit ensuite le mode clair ou sombre (« Nuit ») sur son appareil.`
+                  : "Couleurs sur mesure : toute la palette est calculée à partir des deux couleurs ci-dessous."}
+              </p>
+            </fieldset>
+            <Champ label="Couleur principale" aide="Pour une école qui tient à ses propres couleurs."><div className="flex gap-2"><input type="color" aria-label="Choisir la couleur principale" className="h-11 w-14 cursor-pointer rounded-lg border border-input" {...champ("couleur_primaire")} /><Input {...champ("couleur_primaire")} /></div></Champ>
+            <Champ label="Couleur secondaire"><div className="flex gap-2"><input type="color" aria-label="Choisir la couleur secondaire" className="h-11 w-14 cursor-pointer rounded-lg border border-input" {...champ("couleur_secondaire")} /><Input {...champ("couleur_secondaire")} /></div></Champ>
           </div>
           <div className="flex justify-end border-t p-4"><Button type="submit"><Save /> Enregistrer</Button></div>
         </Section>
         <Section titre="Aperçu de l'en-tête">
           <div className="space-y-4 p-4">
-            <div className="flex items-center gap-3 rounded-xl p-4 text-white" style={{ background: f.couleur_primaire }}>
-              {f.logo_url ? <img src={f.logo_url} alt="" className="size-12 rounded-lg bg-white object-contain p-1" />
-                : <span className="inline-flex size-12 items-center justify-center rounded-lg font-bold" style={{ background: f.couleur_secondaire, color: "#1d1d1d" }}>{initialesEcole(f.nom)}</span>}
-              <div><div className="font-semibold">{f.nom}</div><div className="text-sm opacity-80">{[f.ville, f.telephone].filter(Boolean).join(" · ") || "Ville · téléphone"}</div></div>
+            <div className="flex items-center gap-3 rounded-xl bg-sidebar p-4 text-sidebar-foreground">
+              {f.logo_url ? <img src={f.logo_url} alt="" className="size-12 rounded-[11px] bg-white object-contain p-1" />
+                : <span className="inline-flex size-12 items-center justify-center rounded-[11px] bg-marque font-bold text-marque-foreground">{initialesEcole(f.nom)}</span>}
+              <div><div className="font-bold text-white">{f.nom}</div><div className="text-sm">{[f.ville, f.telephone].filter(Boolean).join(", ") || "Ville, téléphone"}</div></div>
             </div>
             <p className="text-xs text-muted-foreground">Les couleurs s'appliquent aussitôt à l'application pour tout le personnel et les familles.</p>
           </div>

@@ -7,8 +7,12 @@ SaaS **hybride** de gestion scolaire pour le Sénégal :
 
 ## Aperçu
 
-Design inspiré d'AP2A Impact (Plus Jakarta Sans / Outfit, barre latérale, bandeaux en dégradé, mode sombre),
-aux couleurs de chaque école.
+Chaque rôle arrive sur son travail du moment : le directeur sur son parapheur (dépenses, préinscriptions,
+signalements à décider), le caissier sur son guichet, le professeur sur sa journée de cours, le surveillant
+sur l'appel. Le serveur (`GET /api/accueil`) ne renvoie que les blocs auxquels la personne a droit.
+
+Quatre thèmes au choix de l'école (Émeraude, Indigo, Bissap, Ardoise) ou ses propres couleurs, mode clair
+ou sombre au choix de chacun ; polices Bricolage Grotesque et DM Sans embarquées (aucun appel externe).
 
 | Accueil de l'école | Fiche élève : échéances et paiements |
 |---|---|
@@ -32,7 +36,7 @@ aux couleurs de chaque école.
 
 | Autre école, autres couleurs | Mode sombre | Téléphone |
 |---|---|---|
-| ![École bleue](docs/captures/22-ecole-bleue-accueil.png) | ![Sombre](docs/captures/14-accueil-sombre.png) | ![Mobile](docs/captures/17-mobile-accueil.png) |
+| ![Thème Indigo](docs/captures/22-ecole-bleue-accueil.png) | ![Sombre](docs/captures/14-accueil-sombre.png) | ![Mobile](docs/captures/17-mobile-accueil.png) |
 
 ## Architecture
 

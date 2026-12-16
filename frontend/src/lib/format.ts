@@ -7,9 +7,9 @@ export function definirPays(c: { devise?: string; indicatif?: string; chiffres_t
   if (c.chiffres_telephone) pays.chiffres = c.chiffres_telephone;
 }
 
-/** Montant dans la monnaie de l'école (FCFA, GNF, GMD, MRU…). */
+/** Montant dans la monnaie de l'école (FCFA, GNF, GMD, MRU…). Espaces insécables : un montant ne se coupe jamais en deux lignes. */
 export const fcfa = (n: number | null | undefined) =>
-  n == null ? "…" : new Intl.NumberFormat("fr-FR").format(n).replace(/ /g, " ") + "\u00a0" + pays.devise;
+  n == null ? "…" : new Intl.NumberFormat("fr-FR").format(n).replace(/ /g, "\u00a0") + "\u00a0" + pays.devise;
 
 export const date = (iso: string | null | undefined, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) =>
   iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("fr-FR", options) : "—";
